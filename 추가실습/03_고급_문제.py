@@ -14,7 +14,28 @@
 # =====================================================================
 
 import os
+import pandas as pd
+import numpy as np
+
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
+
+
+# def dp(name):
+#     """
+#     실행 위치가 어디든 data 폴더를 찾아주는 작은 도우미 함수
+#     """
+
+#     here = os.path.dirname(os.path.abspath(__file__))
+#     for c in (
+#         os.path.join("data", name),
+#         os.path.join(here, "data", name),
+#         os.path.join(here, "..", "data", name),
+#     ):
+#         if os.path.exists(c):
+#             return c
+#     return os.path.join("data", name)
+
+
 # 위 두 줄은 이미 써 뒀습니다. 지우지 마세요.
 # data 폴더를 작업 폴더로 잡아 줍니다.
 # 그래서 「받는 것)」 의 data/members.csv 는 코드에서 "members.csv" 로 엽니다.
@@ -40,7 +61,29 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
 #  ★ 막히면 2-7 을 다시 보세요.
 #
 # TODO: 여기에 코드를 쓰세요
+df = pd.read_csv("app.log", sep="|", header=None)
+cnt = df[1].str.strip().value_counts()
+print(
+    f"{cnt.index[0]} {cnt.values[0]}건 / {cnt.index[1]} {cnt.values[1]}건 / {cnt.index[2]} {cnt.values[2]}건"
+)
+df1 = df[df[2].isna()]
+print(f"형식이 깨진 줄 {len(df1)}줄")
 
+broken = df.index[(df.isna()[2])]
+broken = df.index[df[2].isna()]
+for i in broken:
+    row = df.loc[i].dropna().astype(str).str.strip()
+    print(f"  {i + 1}번 줄: {' | '.join(row)}")
+
+count1 = df[df[1].str.strip() == "WARN"][2].str.strip().value_counts()
+count2 = df[df[1].str.strip() == "ERROR"][2].str.strip().value_counts()
+
+print(
+    f"가장 많은 WARN {count1.index[0]} {count1.values[0]}건",
+)
+print(
+    f"가장 많은 WARN {count2.index[0]} {count2.values[0]}건",
+)
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -80,6 +123,29 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
 #  ── 힌트 ── 줄 머리는 startswith 로 봅니다. 조건을 뒤집을 땐 not 입니다.
 #
 # TODO: 여기에 코드를 쓰세요
+# 이전에 txt csv로 읽어서 개힘들었으므로 다르게 읽어보겠음
+with open("schedule_memo.txt", encoding="utf-8-sig") as f:
+    lines = f.read().splitlines()
+
+df = [row.split("/") for row in lines]
+date = df[1][0].split("/")[0].strip()
+
+print(date)
+
+
+#    1. is_date(text) -> True/False. 2026-12-05 처럼 숫자 4자리-2자리-2자리 모양인가
+#       (달력 검사는 안 한다. 2026-13-40 도 True)
+import re
+
+
+def is_date(text):
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return True
+    else:
+        return False
+
+
+print(is_date(date))
 
 
 # ---------------------------------------------------------------------
@@ -269,8 +335,14 @@ new_titles = ["관리비 영수증 정리", " 우유 사기 ", "세탁소 들르
 #  ★ 막히면 2-13 을 다시 보세요.
 #  ── 힌트 ── 기본값 딕셔너리는 copy 한 사본에 덮어씁니다.
 #
-DEFAULTS = {"store_name": "우리 가게", "open_hour": 9, "close_hour": 21,
-            "delivery_fee": 3000, "free_delivery_min": 20000, "notice": "없음"}
+DEFAULTS = {
+    "store_name": "우리 가게",
+    "open_hour": 9,
+    "close_hour": 21,
+    "delivery_fee": 3000,
+    "free_delivery_min": 20000,
+    "notice": "없음",
+}
 NUMBER_KEYS = ["open_hour", "close_hour", "delivery_fee", "free_delivery_min"]
 
 # TODO: 여기에 코드를 쓰세요
@@ -778,8 +850,9 @@ def broken_total(path):
                 continue
     return total, counted
 
+
 total, counted = broken_total("wordbook.csv")
-print(f"고치기 전: 합계 {total}회 / 센 줄 {counted}줄")
+# print(f"고치기 전: 합계 {total}회 / 센 줄 {counted}줄")
 
 # TODO: 여기에 코드를 쓰세요
 
