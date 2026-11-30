@@ -36,10 +36,10 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
 #
 total = 48500
 people = 3
-
 # TODO: 여기에 코드를 쓰세요
-
-
+print("그냥 나누기:", total / people)
+print("한 사람당:", int(total / people))
+print("남는 금액:", total - int(total / people) * 3)
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    그냥 나누기: 16166.666666666666
@@ -72,8 +72,12 @@ pen_price = 900
 pen_count = 5
 
 # TODO: 여기에 코드를 쓰세요
-
-
+print(f"머그  {mug_price} x {mug_count}개   {mug_price*mug_count}원")
+print(f"노트  {note_price} x {note_count}개   {note_price*note_count}원")
+print(f"볼펜  {pen_price:>3} x {pen_count:>2}개    {pen_price*pen_count}원")
+print(
+    f"합계               {mug_price*mug_count + note_price*note_count + pen_price*pen_count}원"
+)
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    머그  8,900 x 2개   17,800원
@@ -111,8 +115,14 @@ box_text = "3.5"
 rate_text = "0.07"
 
 # TODO: 여기에 코드를 쓰세요
+# int(box_text)
+# ValueError: invalid literal for int() with base 10: '3.5'
 
-
+print(f"상자: {box_text} -> {int(float(box_text))}개")
+a = int(float(box_text))
+print(f"판매 금액: {4500*a}원 / 수수료: {int(4500*a*float(rate_text))}원")
+b = int(4500 * a * float(rate_text))
+print(f"받을 금액: {4500*a - b}원")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    상자: 3.5 -> 3개
@@ -140,6 +150,18 @@ rate_text = "0.07"
 #  ── 힌트 ── 1-3 의 주문 폼과 같은 처지입니다.
 #
 # TODO: 여기에 코드를 쓰세요
+# #input이라 비활성화 했습니당
+# try:
+#     a = input("수량을 입력하세요: ")
+#     b = input("수량을 입력하세요: ")
+# except ValueError as e:
+#     print("숫자가 아닙니다.")
+#     print(e)
+
+# print(f"1번 수량: {a}")
+# print(f"2번 수량: {b}")
+# print(f"그냥 더하면: {a+b}")
+# print(f"숫자로 더하면: {int(a) + int(b)}")
 
 
 # ---------------------------------------------------------------------
@@ -173,8 +195,13 @@ phone = "010-1234-5678"
 email = "minjun@example.com"
 
 # TODO: 여기에 코드를 쓰세요
-
-
+parts = phone.split("-")
+parts[1] = "****"
+phone = "-".join(parts)
+print(f"전화: {phone}")
+name, domain = email.split("@")
+mail = name[:2] + ("*" * (len(name) - 2)) + domain
+print(f"메일: {mail}")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    전화: 010-****-5678
@@ -198,13 +225,13 @@ email = "minjun@example.com"
 #    -> 아래 화면처럼 3줄
 #
 #  ── 힌트 ── 공백을 없애는 것은 공백을 빈 문자열("")로 바꾸는 것과 같습니다.
-#
+
 typed_email = "  MinJun @Example.COM "
 saved_email = "minjun@example.com"
 
 # TODO: 여기에 코드를 쓰세요
-
-
+print(typed_email == saved_email)
+print(typed_email.strip() == saved_email.strip())
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    그대로: False
