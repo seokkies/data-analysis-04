@@ -20,22 +20,6 @@ import numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
 
 
-# def dp(name):
-#     """
-#     실행 위치가 어디든 data 폴더를 찾아주는 작은 도우미 함수
-#     """
-
-#     here = os.path.dirname(os.path.abspath(__file__))
-#     for c in (
-#         os.path.join("data", name),
-#         os.path.join(here, "data", name),
-#         os.path.join(here, "..", "data", name),
-#     ):
-#         if os.path.exists(c):
-#             return c
-#     return os.path.join("data", name)
-
-
 # 위 두 줄은 이미 써 뒀습니다. 지우지 마세요.
 # data 폴더를 작업 폴더로 잡아 줍니다.
 # 그래서 「받는 것)」 의 data/members.csv 는 코드에서 "members.csv" 로 엽니다.
@@ -130,11 +114,6 @@ with open("schedule_memo.txt", encoding="utf-8-sig") as f:
 df = [row.split("/") for row in lines]
 date = df[1][0].split("/")[0].strip()
 
-print(date)
-
-
-#    1. is_date(text) -> True/False. 2026-12-05 처럼 숫자 4자리-2자리-2자리 모양인가
-#       (달력 검사는 안 한다. 2026-13-40 도 True)
 import re
 
 
