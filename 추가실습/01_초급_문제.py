@@ -231,12 +231,9 @@ saved_email = "minjun@example.com"
 
 # TODO: 여기에 코드를 쓰세요
 print("그대로:", typed_email == saved_email)
-typed_email = typed_email.split("@")
-typed_email = list(map(str.strip.lower, typed_email))
-typed_email = "@".join(typed_email)
-print(typed_email)
+typed_email = typed_email.strip().lower()
 print(f"양 끝 정리: {typed_email} / {typed_email == saved_email}")
-
+typed_email = typed_email.replace(" ", "")
 print(f"가운데까지: {typed_email} / {typed_email == saved_email}")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
