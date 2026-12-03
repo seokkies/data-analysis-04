@@ -46,12 +46,16 @@ os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data"))
 #
 # TODO: 여기에 코드를 쓰세요
 df = pd.read_csv("app.log", sep="|", header=None)
-cnt = df[1].str.strip().value_counts()
-print(
-    f"{cnt.index[0]} {cnt.values[0]}건 / {cnt.index[1]} {cnt.values[1]}건 / {cnt.index[2]} {cnt.values[2]}건"
-)
-df1 = df[df[2].isna()]
-print(f"형식이 깨진 줄 {len(df1)}줄")
+
+
+def read_log(path):
+    cnt = df[1].str.strip().value_counts()
+    print(
+        f"{cnt.index[0]} {cnt.values[0]}건 / {cnt.index[1]} {cnt.values[1]}건 / {cnt.index[2]} {cnt.values[2]}건"
+    )
+    df1 = df[df[2].isna()]
+    print(f"형식이 깨진 줄 {len(df1)}줄")
+
 
 broken = df.index[(df.isna()[2])]
 broken = df.index[df[2].isna()]
@@ -68,6 +72,7 @@ print(
 print(
     f"가장 많은 WARN {count2.index[0]} {count2.values[0]}건",
 )
+print(df)
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -174,8 +179,15 @@ print(is_date(date))
 #  ── 힌트 ── 바꾸다 실패할 수 있는 줄은 try 로 감싸고 except ValueError 에서 받습니다.
 #
 # TODO: 여기에 코드를 쓰세요
+df = pd.read_csv("members.csv", sep=",")
 
 
+def clean_email(text):
+    df["메일"] = df["메일"].str.strip().str.lower()
+
+
+clean_email(df)
+print(df)
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    살린 회원 6명 / 버린 줄 5줄

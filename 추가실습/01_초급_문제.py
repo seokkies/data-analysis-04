@@ -230,8 +230,14 @@ typed_email = "  MinJun @Example.COM "
 saved_email = "minjun@example.com"
 
 # TODO: 여기에 코드를 쓰세요
-print(typed_email == saved_email)
-print(typed_email.strip() == saved_email.strip())
+print("그대로:", typed_email == saved_email)
+typed_email = typed_email.split("@")
+typed_email = list(map(str.strip.lower, typed_email))
+typed_email = "@".join(typed_email)
+print(typed_email)
+print(f"양 끝 정리: {typed_email} / {typed_email == saved_email}")
+
+print(f"가운데까지: {typed_email} / {typed_email == saved_email}")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    그대로: False
