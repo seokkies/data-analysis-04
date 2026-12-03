@@ -1,0 +1,5 @@
+# 실행하면 생기는 그림, 결과 파일
+outputs/
+ouputs/
+
+__pycache__/
