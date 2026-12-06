@@ -151,17 +151,17 @@ print(f"받을 금액: {4500*a - b}원")
 #
 # TODO: 여기에 코드를 쓰세요
 # #input이라 비활성화 했습니당
-# try:
-#     a = input("수량을 입력하세요: ")
-#     b = input("수량을 입력하세요: ")
-# except ValueError as e:
-#     print("숫자가 아닙니다.")
-#     print(e)
+try:
+    a = input("수량을 입력하세요: ")
+    b = input("수량을 입력하세요: ")
+except ValueError as e:
+    print("숫자가 아닙니다.")
+    print(e)
 
-# print(f"1번 수량: {a}")
-# print(f"2번 수량: {b}")
-# print(f"그냥 더하면: {a+b}")
-# print(f"숫자로 더하면: {int(a) + int(b)}")
+print(f"1번 수량: {a}")
+print(f"2번 수량: {b}")
+print(f"그냥 더하면: {a+b}")
+print(f"숫자로 더하면: {int(a) + int(b)}")
 
 
 # ---------------------------------------------------------------------
@@ -266,8 +266,11 @@ print(f"가운데까지: {typed_email} / {typed_email == saved_email}")
 todos = ["보고서 초안", "메일 회신", "회의록 정리", "비품 신청"]
 
 # TODO: 여기에 코드를 쓰세요
-
-
+print(f"3번째 할 일: {todos[2]}")
+todos[1] = "메일 회신(완료)"
+print(f"고친 목록: {todos}")
+todos = sorted(todos)
+print(f"가나다순: {todos}")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    3번째 할 일: 회의록 정리
@@ -295,11 +298,17 @@ todos = ["보고서 초안", "메일 회신", "회의록 정리", "비품 신청
 line = "  우유 ,2,2800"
 
 # TODO: 여기에 코드를 쓰세요
-
-
+a = line.split(",")
+for val in a:
+    val = val.strip()
+name, count, price = a
+count = int(count)
+price = int(price)
+print(f"우유 {count}개 x {price}원 = {count*price}원")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    우유 2개 x 2,800원 = 5,600원
+# 나의 각주 - 저거 int값으로 바꾸면 2,800원 아니고 2800원 아님...? 누구맘대로 구분쉼표를 넣어
 # ---------------------------------------------------------------------
 
 
@@ -323,7 +332,14 @@ line = "  우유 ,2,2800"
 #
 total = 12900 + 8900 + 8200
 member = False
-
+if total >= 30000:
+    trans = 0
+elif member == True:
+    trans = 0
+else:
+    trans = 3000
+print(f"합계 {total}원 / 배송비 {trans}원")
+print(f"결제 금액 {total + trans}원")
 # TODO: 여기에 코드를 쓰세요
 
 
@@ -356,7 +372,17 @@ member = False
 weight = 10
 
 # TODO: 여기에 코드를 쓰세요
-
+if weight <= 5:
+    price = 3000
+    print(f"{weight}kg: {price}원")
+elif weight <= 10:
+    price = 4500
+    print(f"{weight}kg: {price}원")
+elif weight <= 20:
+    price = 6000
+    print(f"{weight}kg: {price}원")
+else:
+    print("「접수 불가」")
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -385,8 +411,13 @@ weight = 10
 lunches = [8500, 9000, 7500, 12000, 8000, 6500, 11000]
 
 # TODO: 여기에 코드를 쓰세요
-
-
+total = 0
+count = 0
+for price in lunches:
+    total = total + price
+    count = count + 1
+print(f"점심 {count}번 / 합계 {total}원")
+print(f"하루 평균 {round(total/count,1)}원")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    점심 7번 / 합계 62,500원
@@ -413,7 +444,13 @@ lunches = [8500, 9000, 7500, 12000, 8000, 6500, 11000]
 raw_names = ["김민수", "", "  이서연 ", "   ", "박지훈 "]
 
 # TODO: 여기에 코드를 쓰세요
-
+not_blink = [name.strip() for name in raw_names]
+new_list = []
+for name in not_blink:
+    if name != "":
+        new_list.append(name)
+print("정리 전:", raw_names)
+print("정리 후:", new_list)
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -445,6 +482,11 @@ daily = 4000
 goal = 30000
 
 # TODO: 여기에 코드를 쓰세요
+day = 0
+while goal > saved:
+    saved = saved + daily
+    day = day + 1
+print(f"{day}일 뒤 {saved}원")
 
 
 # ---------------------------------------------------------------------
@@ -473,7 +515,13 @@ goal = 30000
 #  ── 힌트 ── 입력받는 줄도 되풀이 안에 있어야 매번 묻습니다.
 #
 # TODO: 여기에 코드를 쓰세요
-
+a = ""
+b = []
+while a != "끝":
+    a = input("금액: ")
+    if a != "끝":
+        b.append(int(a))
+print(f"영수증 {len(b)}장 / 합계 {sum(b)}원")
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -509,8 +557,10 @@ goal = 30000
 menu = {"아메리카노": 4500, "라떼": 5000, "녹차": 4800}
 
 # TODO: 여기에 코드를 쓰세요
-
-
+print(f"라떼: {menu['라떼']}원")
+menu["라떼"] = 5500
+menu["레몬에이드"] = 6000
+print("고친 가격표:", menu)
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    라떼: 5,000원
@@ -536,8 +586,13 @@ menu = {"아메리카노": 4500, "라떼": 5000, "녹차": 4800}
 votes = ["화", "목", "화", "금", "목", "화", "월", "목"]
 
 # TODO: 여기에 코드를 쓰세요
-
-
+dict1 = {}
+for v in votes:
+    if v not in dict1:
+        dict1[v] = 1
+    else:
+        dict1[v] = dict1[v] + 1
+print(dict1)
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    화: 3표
@@ -561,12 +616,27 @@ votes = ["화", "목", "화", "금", "목", "화", "월", "목"]
 #    2. 아메리카노와 라떼로 한 번씩 부르세요.
 #    3. 두 금액과 합계를 출력하세요.
 #    -> 아래 화면처럼 3줄
+
+
 #
 #  ── 힌트 ── 함수 안에서 print 만 하면 바깥에서 합계를 낼 수 없습니다.
 #
 # TODO: 여기에 코드를 쓰세요
+def america(x, y):
+    price = x * y - 300 * y
+    print(f"아메리카노 {y}잔: {price}원")
+    return price
 
 
+def latte(x, y):
+    price = x * y - 300 * y
+    print(f"라떼 {y}잔: {price}원")
+    return price
+
+
+a = america(4500, 2)
+b = latte(5000, 3)
+print(f"합계: {a+b}원")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    아메리카노 2잔: 8,400원
@@ -595,8 +665,12 @@ votes = ["화", "목", "화", "금", "목", "화", "월", "목"]
 #  ── 힌트 ── 읽은 줄 끝에는 줄바꿈 글자가 붙어 있습니다.
 #
 # TODO: 여기에 코드를 쓰세요
-
-
+with open("shopping.txt", encoding="utf-8") as f:
+    n = 1
+    for line in f:
+        print(f"{n}. {line}", end="")
+        n = n + 1
+print()
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    1. 우유,2,2800
@@ -628,7 +702,10 @@ people = 23
 per_box = 6
 
 # TODO: 여기에 코드를 쓰세요
+mod = people // per_box
+remain = (mod + 1) * per_box - people
 
+print(f"{mod+1}상자 필요 / 남는 간식 {remain}개")
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -654,8 +731,17 @@ per_box = 6
 #  ── 힌트 ── 파일에서 읽은 수량·단가는 아직 문자열입니다.
 #
 # TODO: 여기에 코드를 쓰세요
+def price_return(file):
+    with open(file, encoding="utf-8") as f:
+        total = 0
+        for line in f:
+            name, count, value = line.split(",")
+            print(f"{name} {int(count)*int(value)}원")
+            total = total + int(count) * int(value)
+        print(f"총합계 {total}원")
 
 
+price_return("shopping.txt")
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
 #    우유  5,600원
