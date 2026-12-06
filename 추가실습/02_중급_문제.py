@@ -44,13 +44,16 @@ lines = memo.split("\n")
 cnt = 0
 total = 0
 for line in lines:
-    name, count, price = line.str.split(",")
+    if line == "":
+        continue
+    name, count, price = line.split(",")
     count = int(count)
     price = int(price)
     cnt = cnt + 1
     total = total + price
-    print(f"{name} {count}개 x {price}원 = {count*price}\n")
+    print(f"{name} {count}개 x {price}원 = {count*price}원\n")
 print(f"주문 {cnt}건 / 합계 {total}원")
+print()
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -82,7 +85,20 @@ print(f"주문 {cnt}건 / 합계 {total}원")
 scores = ["88", "72", "", "95", "", "43"]
 
 # TODO: 여기에 코드를 쓰세요
+total = 0
+count = 0
+for s in scores:
+    if s == "":        
+        continue
+    total = total +  int(s)
+    count = count +  1
 
+wrong = total / len(scores)
+right = total / count
+print(f"결시까지 나눈 평균 {wrong:.1f}점 (분모 {len(scores)})")
+print(f"결시를 뺀 평균 {right:.1f}점 (분모 {count})")
+print(f"차이 {right - wrong:.1f}점")
+print()
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -113,7 +129,22 @@ class_2 = ["100", "90", "85"]
 class_3 = ["", "", ""]
 
 # TODO: 여기에 코드를 쓰세요
+def average(scores):
+    total = 0            
+    count = 0
+    for s in scores:
+        if s == "":
+            continue
+        total = total +  int(s)
+        count = count + 1
+    if count == 0:    
+        return 0.0
+    return total / count
 
+print(f"1반 평균 {average(class_1):.1f}점")
+print(f"2반 평균 {average(class_2):.1f}점")
+print(f"3반 평균 {average(class_3):.1f}점")
+print()
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -152,7 +183,32 @@ signup = [
 ]
 
 # TODO: 여기에 코드를 쓰세요
+def clean_email(raw):
+    return raw.strip().lower()
 
+def is_valid(email):
+    if email.count("@") != 1:      # @ 가 딱 하나
+        return False
+    front, back = email.split("@")
+    if front == "":                # @ 앞이 비지 않음
+        return False
+    if "." not in back:            # @ 뒤에 점
+        return False
+    return True
+
+def keep_valid(raw_list):
+    result = []
+    for raw in raw_list:
+        email = clean_email(raw)
+        if is_valid(email):
+            result.append(email)
+    return result
+
+valid = keep_valid(signup)
+print(f"통과 {len(valid)}명 / 전체 {len(signup)}명")
+for email in valid:
+    print(email)
+print()
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -185,6 +241,17 @@ cart = [12000, 8000, 4500]
 
 # TODO: 여기에 코드를 쓰세요
 
+def order_total(prices, ship=3000, free_from=30000):
+    total = sum(prices)
+    if total >= free_from:
+        return total        
+    return total + ship
+
+print(f"기본값 그대로: {order_total(cart)}원")
+print(f"무료 기준 20000: {order_total(cart, free_from=20000)}원")
+print(f"배송비 2500: {order_total(cart, ship=2500)}원")
+print(f"이름 없이 20000: {order_total(cart, 20000)}원")  
+print()
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
@@ -228,6 +295,30 @@ todo_lines = [
 ]
 
 # TODO: 여기에 코드를 쓰세요
+
+def progress(lines):
+    done = 0
+    left = 0
+    first = "없음"
+    for line in lines:
+        line = line.strip()
+        mark = line[:3]                  
+        if mark == "[x]" or mark == "[X]":
+            done  = done +  1
+        elif mark == "[ ]":
+            left = left +  1
+            if first == "없음":            
+                first = line[3:].strip()
+    total = done + left
+    if total == 0:
+        rate = 0.0
+    else:
+        rate = done / total * 100
+    return done, total, rate, first
+
+for lines in [todo_lines, ["## 메모", ""]]:
+    done, total, rate, first = progress(lines)
+    print(f"{done}/{total} 끝 ({rate:.1f}%) 다음 할 일: {first}")
 
 
 # ---------------------------------------------------------------------

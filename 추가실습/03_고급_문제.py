@@ -972,6 +972,77 @@ required = ["code", "name", "rate", "start", "end"]
 #
 # TODO: 여기에 코드를 쓰세요
 
+import csv
+
+def read_rows(path, size):
+    rows = []
+    with open(path, encoding="utf-8-sig", newline="") as f: 
+        reader = csv.reader(f)
+        next(reader, None)                
+        for row in reader:
+            if len(row) != size:
+                continue
+            row = [c.strip() for c in row] #공백 제거하고
+            row[1] = row[1].lower() #메일 소문자 변환
+            rows.append(row)
+    return rows
+
+def member_names(rows):
+    names = {}
+    for name, mail, _, _ in rows:
+        if "@" in mail and mail not in names:  # @ 없으면 빼고, 같은 메일은 처음 사람만
+            names[mail] = name
+    return names
+
+def build_report(names, loans, visits):
+    books = dict.fromkeys(names, 0)       # 메일: 대출 권수
+    minutes = dict.fromkeys(names, 0)     # 메일: 머문 분 합계
+
+    seen = set()
+    dup = 0
+    unknown_loans = []
+    for book, mail, *_ in loans:
+        if (mail, book) in seen:          # 메일·도서가 둘 다 같으면 한 번만
+            dup += 1
+            continue
+        seen.add((mail, book))
+        if mail in names:
+            books[mail] += 1
+        else:
+            unknown_loans.append(f"- {book} ({mail})")
+
+    unknown_visits = 0
+    for _, mail, stay in visits:
+        if not stay.isdigit():            # 빈칸, "사십" 같은 글자
+            continue
+        if mail in names:
+            minutes[mail] += int(stay)
+        else:
+            unknown_visits += 1
+
+    lines = [f"도서관 운영 보고서 (회원 {len(names)}명)"]
+    for mail, name in names.items():
+        lines.append(f"{name}: 대출 {books[mail]}권, 열람실 {minutes[mail]}분")
+    lines.append(f"겹친 대출 기록 {dup}건은 한 번만 셌습니다")
+    lines.append(f"명단에 없는 대출 {len(unknown_loans)}건")
+    lines += unknown_loans
+    lines.append(f"명단에 없는 방문 {unknown_visits}건")
+    return lines
+
+
+names = member_names(read_rows("members.csv", 4))
+loans = read_rows("loans.csv", 4)
+visits = read_rows("visits.csv", 3)
+report = build_report(names, loans, visits)
+
+with open("library_report.txt", "w", encoding="utf-8") as f:
+    for line in report:
+        f.write(line + "\n")
+print(f"{len(report)}줄 썼습니다 -> library_report.txt")
+
+with open("library_report.txt", encoding="utf-8") as f:
+    for line in f:
+        print(line.rstrip("\n"))
 
 # ---------------------------------------------------------------------
 # ^^ 여기까지 치고 실행 -- 이렇게 나오면 맞습니다
