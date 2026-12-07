@@ -1,0 +1,130 @@
+{
+  "unit": 19,
+  "unit_title": "고장 임박 예측: RUL 과 랜덤포레스트",
+  "problems": [
+    {
+      "id": "19-1",
+      "type": "steps",
+      "title": "엔진 수명과 RUL 을 groupby 로 확인하고 라벨 만들기",
+      "concepts": [
+        "groupby max",
+        "groupby transform",
+        "RUL",
+        "라벨 만들기",
+        "astype(int)",
+        "value_counts"
+      ],
+      "situation": "엔진 3대(unit_id 1·2·3)의 사이클 기록 30줄이 df 에 있고 RUL(남은 수명) 열이 이미 있습니다. 엔진마다 수명이 다릅니다. groupby 의 max 와 transform(\"max\") 가 돌려주는 모양이 어떻게 다른지 확인하고, RUL 이 정말 '마지막 cycle - 지금 cycle' 인지 검산한 뒤, RUL 이 2 이하인 줄을 1 로 하는 라벨 열을 만듭니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nlives = {1: 10, 2: 12, 3: 8}\nrows = []\nfor unit, life in lives.items():\n    for cycle in range(1, life + 1):\n        rows.append({\n            \"unit_id\": unit,\n            \"cycle\": cycle,\n            \"sensor_a\": 500 + 4 * cycle + unit + (cycle * unit) % 3,\n            \"sensor_b\": round(20 + 0.3 * cycle ** 1.3 - 0.2 * unit, 2),\n            \"RUL\": life - cycle,\n        })\ndf = pd.DataFrame(rows)\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. 변수 이름은 자유이고 print(값) 그대로 찍습니다.\n# 1) 엔진별 마지막 cycle (groupby(\"unit_id\")[\"cycle\"].max()) 의 타입 이름과 shape 출력\n# 2) 1)의 값을 list 로 출력\n# 3) 같은 계산에 transform(\"max\") 를 쓴 결과의 타입 이름과 shape 출력\n# 4) RUL == (엔진별 마지막 cycle - cycle) 이 30줄 전부 참인지 bool 로 출력 (transform 결과 사용)\n# 5) df[\"failure_soon\"] = RUL 이 2 이하이면 1, 아니면 0. 0 의 개수와 1 의 개수를 list 로 출력 (value_counts().sort_index().tolist())\n# 6) RUL 이 정확히 2 인 줄의 failure_soon 값을 list 로 출력 (경계가 포함되는지)\n",
+      "expected_output": "Series (3,)\n[10, 12, 8]\nSeries (30,)\nTrue\n[21, 9]\n[1, 1, 1]\n",
+      "hints": [
+        "쓸 도구는 df.groupby(\"unit_id\")[\"cycle\"].max(), 같은 groupby 의 .transform(\"max\"), (RUL <= 2).astype(int), .value_counts() 입니다.",
+        "groupby 의 max 는 엔진마다 하나씩이라 3개짜리 Series, transform(\"max\") 는 원래 줄 수(30)를 그대로 지키는 Series 입니다. 그래서 transform 결과만 df[\"cycle\"] 과 줄 단위로 뺄 수 있습니다. astype(int) 는 True/False 를 1/0 으로 바꿉니다. 이하(<=)는 경계값 2 도 1 입니다.",
+        "life = df.groupby(\"unit_id\")[\"cycle\"].max() / print(type(life).__name__, life.shape) / print(life.tolist()) / last_cycle = df.groupby(\"unit_id\")[\"cycle\"].transform(\"max\") / print(type(last_cycle).__name__, last_cycle.shape) / print(bool((df[\"RUL\"] == last_cycle - df[\"cycle\"]).all())) / df[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int) / print(df[\"failure_soon\"].value_counts().sort_index().tolist()) / print(df.loc[df[\"RUL\"] == 2, \"failure_soon\"].tolist())"
+      ],
+      "solution_code": "life = df.groupby(\"unit_id\")[\"cycle\"].max()\nprint(type(life).__name__, life.shape)\nprint(life.tolist())\nlast_cycle = df.groupby(\"unit_id\")[\"cycle\"].transform(\"max\")\nprint(type(last_cycle).__name__, last_cycle.shape)\nprint(bool((df[\"RUL\"] == last_cycle - df[\"cycle\"]).all()))\ndf[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int)\nprint(df[\"failure_soon\"].value_counts().sort_index().tolist())\nprint(df.loc[df[\"RUL\"] == 2, \"failure_soon\"].tolist())\n",
+      "explanation": "df.groupby(\"unit_id\")[\"cycle\"].max(): DataFrame -> Series (3,). 엔진당 값 하나라 수명 [10, 12, 8].\n.transform(\"max\"): Series (30,). 같은 최댓값을 구하지만 30줄 각각에 '그 엔진의 마지막 cycle' 을 붙여 돌려줍니다. df[\"cycle\"] 과 같은 길이라 줄끼리 뺄 수 있습니다.\n(df[\"RUL\"] == last_cycle - df[\"cycle\"]).all(): Series(bool) -> 스칼라 True. RUL 이 마지막 cycle 에서 지금 cycle 을 뺀 값이라는 검산입니다.\n(df[\"RUL\"] <= 2).astype(int): Series(bool) -> Series(0/1). 엔진마다 RUL 0, 1, 2 세 줄이 1 이라 1 은 9줄, 0 은 21줄입니다.\nvalue_counts().sort_index().tolist(): [21, 9] (0 의 개수, 1 의 개수). 라벨이 한쪽으로 쏠려 있습니다(불균형).\nRUL 이 2 인 줄의 라벨은 [1, 1, 1] 로, 경계값 2 도 1 입니다.",
+      "pitfall": "groupby(...).max() 결과(3개)를 df 의 열과 바로 빼면 인덱스(엔진 번호 1·2·3 대 줄 번호 0~29)가 달라 맞지 않습니다. df[\"cycle\"] - life 는 에러 없이 대부분 NaN 인 Series 를 돌려줍니다. 줄마다 붙이려면 transform 을 씁니다. 또 라벨을 (RUL < 2) 로 만들면 경계 2 가 0 이 되어 1 이 6줄로 줄고, 에러 없이 점수의 뜻이 바뀝니다."
+    },
+    {
+      "id": "19-2",
+      "type": "fix",
+      "title": "라벨 경계와 피처에 섞인 정답의 재료",
+      "concepts": [
+        "라벨 만들기",
+        "이하와 미만",
+        "라벨 누수",
+        "RUL 제외",
+        "unit_id·cycle 제외",
+        "X 고르기"
+      ],
+      "situation": "엔진 30줄에서 '곧 고장'(RUL 2 이하)을 맞히려 합니다. 정답 열 failure_soon 은 RUL 로 만드는데, 아래 코드는 두 곳이 틀렸습니다. 하나는 경계 비교(미만과 이하), 다른 하나는 X 에 정답의 재료 열이 그대로 들어간 것입니다. 에러는 나지 않습니다. 고쳐서 1 이 9줄이 되고 X 가 센서 두 열만 가지게 하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nlives = {1: 10, 2: 12, 3: 8}\nrows = []\nfor unit, life in lives.items():\n    for cycle in range(1, life + 1):\n        rows.append({\n            \"unit_id\": unit,\n            \"cycle\": cycle,\n            \"sensor_a\": 500 + 4 * cycle + unit + (cycle * unit) % 3,\n            \"sensor_b\": round(20 + 0.3 * cycle ** 1.3 - 0.2 * unit, 2),\n            \"RUL\": life - cycle,\n        })\ndf = pd.DataFrame(rows)\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: 1 의 개수, X 의 열 이름, X 의 모양,\n# RUL 열이 X 에 있는지, RUL 만으로 라벨이 전부 복원되는지\ndf[\"failure_soon\"] = (df[\"RUL\"] < 2).astype(int)\nX = df.drop(columns=[\"failure_soon\"])\ny = df[\"failure_soon\"]\n\nprint(int(y.sum()))\nprint(X.columns.tolist())\nprint(X.shape)\nprint(\"RUL\" in X.columns)\nprint(bool(((df[\"RUL\"] <= 2).astype(int) == y).all()))\n",
+      "expected_output": "9\n['sensor_a', 'sensor_b']\n(30, 2)\nFalse\nTrue\n",
+      "hints": [
+        "고칠 도구는 비교 연산자(< 와 <=)와, X 를 고르는 방식(drop 대신 열 리스트로 고르기)입니다.",
+        "'RUL 2 이하'는 2 도 포함이라 <= 입니다. X 에는 센서 열만 넣습니다. RUL 은 라벨을 만든 재료, unit_id·cycle 은 엔진 번호와 시점이라 피처가 아닙니다. drop 으로 라벨만 빼면 나머지 열이 전부 남습니다.",
+        "df[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int) / features = [\"sensor_a\", \"sensor_b\"] / X = df[features] 로 바꾸고 나머지는 그대로 둡니다."
+      ],
+      "solution_code": "df[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int)\nfeatures = [\"sensor_a\", \"sensor_b\"]\nX = df[features]\ny = df[\"failure_soon\"]\n\nprint(int(y.sum()))\nprint(X.columns.tolist())\nprint(X.shape)\nprint(\"RUL\" in X.columns)\nprint(bool(((df[\"RUL\"] <= 2).astype(int) == y).all()))\n",
+      "explanation": "(df[\"RUL\"] <= 2).astype(int): 경계 2 를 포함해 엔진마다 3줄이 1 이라 합이 9. starter 의 < 2 는 6줄뿐입니다. 에러 없이 라벨의 뜻이 '곧 고장'에서 '더 곧 고장'으로 바뀝니다.\nX = df[features]: 센서 두 열의 DataFrame (30, 2). starter 의 df.drop(columns=[\"failure_soon\"]) 는 failure_soon 만 빼서 unit_id·cycle·센서·RUL 5열(30, 5)이 X 로 남습니다.\n마지막 줄의 True 는 'RUL 만 있으면 라벨 30줄이 전부 복원된다'는 확인입니다. X 에 RUL 이 있으면 모델은 센서를 볼 필요 없이 RUL 하나로 100% 를 맞히고, 현장에는 RUL 이 없어서 쓸 수 없는 모델이 됩니다.",
+      "pitfall": "RUL 을 X 에 넣으면 점수가 거의 100% 로 나와 좋은 모델처럼 보입니다. 에러도 없습니다. 정답을 만든 재료를 피처로 쓰는 누수입니다. 현장에는 RUL 이 없어서 같은 열 이름으로 예측할 수가 없습니다. unit_id 와 cycle 도 엔진 번호·시점이라 센서 값이 아니니 X 에서 뺍니다. X 를 drop 으로 만드는 습관은 열이 늘 때마다 누수 열이 끼어들기 쉬워서, 쓸 열 이름을 직접 적는 쪽이 안전합니다."
+    },
+    {
+      "id": "19-3",
+      "type": "compose",
+      "title": "랜덤포레스트 학습·예측·확률 한 줄씩 조립",
+      "concepts": [
+        "train_test_split",
+        "stratify",
+        "RandomForestClassifier",
+        "fit",
+        "predict",
+        "predict_proba",
+        "feature_importances_"
+      ],
+      "situation": "엔진 30줄로 곧 고장(failure_soon)을 맞히는 랜덤포레스트를 조립합니다. 학습용 80%·평가용 20%로 나누고, 숲을 학습해 예측과 확률을 꺼내 각각이 돌려주는 모양을 확인합니다. 숲이 몇 줄을 맞혔는지는 환경에 따라 달라질 수 있으니 점수 대신 타입·모양·확률의 합처럼 변하지 않는 값을 확인합니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nlives = {1: 10, 2: 12, 3: 8}\nrows = []\nfor unit, life in lives.items():\n    for cycle in range(1, life + 1):\n        rows.append({\n            \"unit_id\": unit,\n            \"cycle\": cycle,\n            \"sensor_a\": 500 + 4 * cycle + unit + (cycle * unit) % 3,\n            \"sensor_b\": round(20 + 0.3 * cycle ** 1.3 - 0.2 * unit, 2),\n            \"RUL\": life - cycle,\n        })\ndf = pd.DataFrame(rows)\ndf[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int)\nfeatures = [\"sensor_a\", \"sensor_b\"]\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n",
+      "starter_code": "# features 와 failure_soon 열은 이미 있습니다.\n# 1) X = df[features], y = df[\"failure_soon\"]. train_test_split(test_size=0.2, random_state=42, stratify=y) 으로 나눠\n#    X_train, X_test, y_train, y_test 의 shape 를 한 줄에 출력\n# 2) RandomForestClassifier(n_estimators=20, random_state=42) 를 학습하고 나무 개수 len(model.estimators_) 출력\n# 3) y_pred = model.predict(X_test) 의 타입 이름과 shape 출력, 값이 0 과 1 뿐인지 bool 로 출력\n# 4) proba = model.predict_proba(X_test) 의 shape 와, 줄마다 합이 1 인지(np.allclose) bool 로 출력\n# 5) 1일 확률만 꺼낸 proba[:, 1] 의 shape 출력\n# 6) feature_importances_ 에 센서 이름을 붙인 Series 의 인덱스(list)와 합(소수 넷째 자리)을 출력\n",
+      "expected_output": "(24, 2) (6, 2) (24,) (6,)\n20\nndarray (6,)\nTrue\n(6, 2) True\n(6,)\n['sensor_a', 'sensor_b'] 1.0\n",
+      "hints": [
+        "쓸 도구는 train_test_split(..., stratify=y), RandomForestClassifier(n_estimators=20, random_state=42), .fit, .predict, .predict_proba, .feature_importances_, pd.Series(..., index=features) 입니다.",
+        "train_test_split 은 X_train, X_test, y_train, y_test 순서로 4개를 돌려줍니다. predict 는 ndarray (n,), predict_proba 는 ndarray (n, 2) 이고 열 0 은 0일 확률, 열 1 은 1일 확률이라 한 줄의 합이 1 입니다. feature_importances_ 는 ndarray 라 이름을 붙이려면 pd.Series(값, index=features) 로 감쌉니다.",
+        "X = df[features] / y = df[\"failure_soon\"] / X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y) / print(X_train.shape, X_test.shape, y_train.shape, y_test.shape) / model = RandomForestClassifier(n_estimators=20, random_state=42) / model.fit(X_train, y_train) / print(len(model.estimators_)) / y_pred = model.predict(X_test) / print(type(y_pred).__name__, y_pred.shape) / print(bool(set(y_pred.tolist()) <= {0, 1})) / proba = model.predict_proba(X_test) / print(proba.shape, bool(np.allclose(proba.sum(axis=1), 1))) / print(proba[:, 1].shape) / importance = pd.Series(model.feature_importances_, index=features) / print(importance.index.tolist(), round(float(importance.sum()), 4))"
+      ],
+      "solution_code": "X = df[features]\ny = df[\"failure_soon\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\nprint(X_train.shape, X_test.shape, y_train.shape, y_test.shape)\n\nmodel = RandomForestClassifier(n_estimators=20, random_state=42)\nmodel.fit(X_train, y_train)\nprint(len(model.estimators_))\n\ny_pred = model.predict(X_test)\nprint(type(y_pred).__name__, y_pred.shape)\nprint(bool(set(y_pred.tolist()) <= {0, 1}))\n\nproba = model.predict_proba(X_test)\nprint(proba.shape, bool(np.allclose(proba.sum(axis=1), 1)))\nprint(proba[:, 1].shape)\n\nimportance = pd.Series(model.feature_importances_, index=features)\nprint(importance.index.tolist(), round(float(importance.sum()), 4))\n",
+      "explanation": "train_test_split(X, y, ...): DataFrame, Series -> 4개. 30줄의 20% 가 평가용이라 (24, 2) (6, 2) (24,) (6,). stratify=y 로 평가용에도 1 이 비율대로 들어갑니다.\nmodel.fit(X_train, y_train): 모델 자신을 돌려주고, 학습한 뒤에야 model.estimators_ 에 나무 20그루가 생깁니다. fit 전에 부르면 AttributeError 입니다.\nmodel.predict(X_test): ndarray (6,). Series 가 아니고 값은 0/1.\nmodel.predict_proba(X_test): ndarray (6, 2). 줄마다 두 확률의 합이 1 입니다. proba[:, 1]: ndarray (6,) 곧 고장일 확률만 꺼낸 것입니다.\nimportance: pd.Series(ndarray, index=features) 로 센서 이름을 붙이면 어느 센서의 중요도인지 읽힙니다. 합은 1 이고, 중요도는 원인이 아니라 단서입니다.",
+      "pitfall": "학습과 평가를 같은 줄로 하면(fit(X, y) 후 predict(X)) 숲도 학습 줄을 외워 점수가 높게 나옵니다. 반드시 평가용을 따로 떼고 fit 에는 학습용만 넣습니다. train_test_split 반환을 y_train, y_test, X_train, X_test 처럼 순서를 틀리게 받으면 (대부분 ValueError 로 멈추지만) 학습용과 평가용을 통째로 맞바꿔 받은 경우는 에러 없이 틀린 결과가 나옵니다. 앞 몇 개만 보고 확률이 같다고 결론 내지 말고 전체를 비교합니다."
+    },
+    {
+      "id": "19-4",
+      "type": "fix",
+      "title": "점검표를 옆으로 붙였더니 NaN 이 생겼다",
+      "concepts": [
+        "pd.concat axis=1",
+        "인덱스 정렬",
+        "reset_index(drop=True)",
+        "sort_values stable",
+        "X_test.index"
+      ],
+      "situation": "평가용 줄마다 '어느 엔진의 몇 cycle 인가'와 '곧 고장일 확률'을 한 표로 붙여 점검표를 만듭니다. 예측 결과 표 result 는 줄 번호가 0부터 새로 매겨져 있고, 위치를 담은 where 는 원래 df 의 줄 번호를 그대로 갖고 있습니다. 아래 코드는 에러 없이 표를 만들지만 줄 수가 6이 아니고 빈 칸(NaN)이 생겼습니다. 고쳐서 6줄에 빈 칸이 없고, 각 줄의 실제 라벨이 그 줄의 RUL 과 맞게 하세요. (확률의 크기는 환경에 따라 달라질 수 있어 찍지 않습니다.)",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nlives = {1: 10, 2: 12, 3: 8}\nrows = []\nfor unit, life in lives.items():\n    for cycle in range(1, life + 1):\n        rows.append({\n            \"unit_id\": unit,\n            \"cycle\": cycle,\n            \"sensor_a\": 500 + 4 * cycle + unit + (cycle * unit) % 3,\n            \"sensor_b\": round(20 + 0.3 * cycle ** 1.3 - 0.2 * unit, 2),\n            \"RUL\": life - cycle,\n        })\ndf = pd.DataFrame(rows)\ndf[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int)\nfeatures = [\"sensor_a\", \"sensor_b\"]\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: 표의 shape, 빈 칸 총 개수,\n# 실제 라벨이 RUL<=2 와 줄마다 일치하는지, 확률이 내림차순인지, 열 이름\nX = df[features]\ny = df[\"failure_soon\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\nmodel = RandomForestClassifier(n_estimators=20, random_state=42)\nmodel.fit(X_train, y_train)\n\ny_pred = model.predict(X_test)\nproba = model.predict_proba(X_test)[:, 1]\nresult = pd.DataFrame({\"예측\": y_pred, \"실제\": y_test.values, \"곧고장확률\": proba})\nwhere = df.loc[X_test.index, [\"unit_id\", \"cycle\", \"RUL\"]]\n\nranked = pd.concat([where, result], axis=1).sort_values(\"곧고장확률\", ascending=False, kind=\"stable\")\nprint(ranked.shape)\nprint(int(ranked.isna().sum().sum()))\nprint(bool(((ranked[\"RUL\"] <= 2).astype(int) == ranked[\"실제\"]).all()))\nprint(bool(ranked[\"곧고장확률\"].is_monotonic_decreasing))\nprint(ranked.columns.tolist())\n",
+      "expected_output": "(6, 6)\n0\nTrue\nTrue\n['unit_id', 'cycle', 'RUL', '예측', '실제', '곧고장확률']\n",
+      "hints": [
+        "고칠 도구는 where 를 만들 때 붙일 .reset_index(drop=True) 한 마디입니다.",
+        "pd.concat([a, b], axis=1) 은 줄 순서가 아니라 인덱스(줄 이름표)가 같은 줄끼리 맞춥니다. result 의 인덱스는 0~5, where 의 인덱스는 섞인 원래 줄 번호라 서로 안 맞는 줄은 NaN 으로 채워지고 줄 수도 늘어납니다. where 의 인덱스를 0~5 로 새로 매겨 맞춥니다.",
+        "where = df.loc[X_test.index, [\"unit_id\", \"cycle\", \"RUL\"]].reset_index(drop=True) 로 바꾸고 나머지는 그대로 둡니다. drop=True 를 빼면 옛 번호가 index 열로 남습니다."
+      ],
+      "solution_code": "X = df[features]\ny = df[\"failure_soon\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\nmodel = RandomForestClassifier(n_estimators=20, random_state=42)\nmodel.fit(X_train, y_train)\n\ny_pred = model.predict(X_test)\nproba = model.predict_proba(X_test)[:, 1]\nresult = pd.DataFrame({\"예측\": y_pred, \"실제\": y_test.values, \"곧고장확률\": proba})\nwhere = df.loc[X_test.index, [\"unit_id\", \"cycle\", \"RUL\"]].reset_index(drop=True)\n\nranked = pd.concat([where, result], axis=1).sort_values(\"곧고장확률\", ascending=False, kind=\"stable\")\nprint(ranked.shape)\nprint(int(ranked.isna().sum().sum()))\nprint(bool(((ranked[\"RUL\"] <= 2).astype(int) == ranked[\"실제\"]).all()))\nprint(bool(ranked[\"곧고장확률\"].is_monotonic_decreasing))\nprint(ranked.columns.tolist())\n",
+      "explanation": "X_test.index: 평가용 6줄의 원래 줄 번호(섞여 있음). df.loc[X_test.index, ...] 로 그 줄의 엔진·cycle·RUL 을 꺼낸 where 는 인덱스가 그 번호 그대로입니다.\nresult: pd.DataFrame({...}) 로 새로 만든 표라 인덱스는 0~5. y_test.values 를 쓴 것도 y_test 의 섞인 인덱스를 버리려는 것입니다.\npd.concat(..., axis=1): 인덱스를 기준으로 맞춥니다. 두 인덱스의 합집합이 줄이 되므로 안 맞는 줄은 NaN 이 되어 6줄보다 늘어납니다. reset_index(drop=True) 로 where 를 0~5 로 맞추면 6줄·빈 칸 0 이 됩니다.\n세 번째 출력(True)이 중요합니다. 줄이 제대로 맞아 붙었다면 실제 라벨은 그 줄 RUL 이 2 이하인 것과 늘 같습니다. 어긋나게 붙으면 이 검산이 False 가 됩니다.\nsort_values(\"곧고장확률\", ascending=False, kind=\"stable\"): 확률이 같으면 원래 순서를 지켜 점검 순서가 매번 같습니다.",
+      "pitfall": "pd.concat([a, b], axis=1) 에서 인덱스가 다른 두 표를 붙이면 에러 없이 NaN 투성이 표가 나옵니다. 더 위험한 경우는 인덱스가 우연히 겹쳐 일부만 맞는 것입니다. 엔진 A 의 확률이 엔진 B 의 줄에 붙는 식으로 조용히 어긋날 수 있습니다. 이럴 땐 '실제 라벨이 RUL 로 다시 만든 값과 같은가' 같은 검산 한 줄을 꼭 둡니다. 또 점검표의 한 줄은 엔진이 아니라 엔진의 한 시점이라, 같은 엔진이 여러 번 나올 수 있습니다."
+    },
+    {
+      "id": "19-5",
+      "type": "steps",
+      "title": "전부 0 기준선과 라벨 임계값에 따른 점수 읽기",
+      "concepts": [
+        "DummyClassifier",
+        "기준선",
+        "혼동 개수 직접 세기",
+        "RUL 임계값",
+        "ndarray 비교 &"
+      ],
+      "situation": "점수를 보기 전에 '전부 0 이라고만 답해도 몇 점인가'를 먼저 확인합니다. 엔진 30줄에서 학습용으로 기준선을 만들어 평가용으로 채점하고, 손으로 만든 정답·예측 10개에서 맞춤·놓침·헛맞춤을 직접 세어 정확도를 기준선과 맞대 봅니다. 마지막으로 라벨의 RUL 임계값을 바꾸면 1 의 개수와 기준선 점수가 어떻게 바뀌는지 봅니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nlives = {1: 10, 2: 12, 3: 8}\nrows = []\nfor unit, life in lives.items():\n    for cycle in range(1, life + 1):\n        rows.append({\n            \"unit_id\": unit,\n            \"cycle\": cycle,\n            \"sensor_a\": 500 + 4 * cycle + unit + (cycle * unit) % 3,\n            \"sensor_b\": round(20 + 0.3 * cycle ** 1.3 - 0.2 * unit, 2),\n            \"RUL\": life - cycle,\n        })\ndf = pd.DataFrame(rows)\ndf[\"failure_soon\"] = (df[\"RUL\"] <= 2).astype(int)\nfeatures = [\"sensor_a\", \"sensor_b\"]\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.model_selection import train_test_split\n\ny_true = np.array([1, 1, 0, 0, 0, 1, 0, 0, 1, 0])\ny_pred = np.array([1, 0, 0, 1, 0, 1, 0, 0, 0, 0])\n",
+      "starter_code": "# features, failure_soon 열, 손으로 만든 y_true, y_pred (ndarray 10개) 가 이미 있습니다.\n# 할 일 한 줄 = print 한 번.\n# 1) X = df[features], y = df[\"failure_soon\"] 로 test_size=0.2, random_state=42, stratify=y 로 나눠 y_test 의 1 의 개수를 int 로 출력\n# 2) DummyClassifier(strategy=\"most_frequent\") 를 학습용으로 fit 하고 평가용 점수 score(X_test, y_test) 를 소수 넷째 자리까지 출력\n# 3) y_true, y_pred 에서 맞춤(예측 1 이고 정답 1) 개수를 int 로 출력\n# 4) 놓침(예측 0 이고 정답 1), 헛맞춤(예측 1 이고 정답 0) 개수를 한 줄에 출력\n# 5) 모델 정확도 (y_true == y_pred).mean() 과 전부 0 기준선 정확도 (y_true == 0).mean() 을 한 줄에 출력\n# 6) RUL 임계값 1, 2, 4 마다 failure_soon 이 1 인 줄 수를 list 로, 그때 전부 0 기준선 정확도를 소수 넷째 자리까지 list 로 출력\n",
+      "expected_output": "2\n0.6667\n2\n2 1\n0.7 0.6\n[6, 9, 15]\n[0.8, 0.7, 0.5]\n",
+      "hints": [
+        "쓸 도구는 train_test_split(stratify=y), DummyClassifier(strategy=\"most_frequent\").fit, .score(X_test, y_test), ((y_pred == 1) & (y_true == 1)).sum(), for 문으로 임계값 바꾸기입니다.",
+        "맞춤·놓침·헛맞춤은 ndarray 두 개의 비교를 &로 묶어 .sum() 합니다(조건마다 괄호). 전부 0 기준선 점수는 평가용의 0 의 비율이고, 1 의 비율이 작을수록 높게 나옵니다. 임계값 cut 의 '이하'는 df[\"RUL\"] <= cut 입니다.",
+        "X = df[features] / y = df[\"failure_soon\"] / X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y) / print(int(y_test.sum())) / lazy = DummyClassifier(strategy=\"most_frequent\") / lazy.fit(X_train, y_train) / print(round(float(lazy.score(X_test, y_test)), 4)) / hit = int(((y_pred == 1) & (y_true == 1)).sum()) / print(hit) / miss = int(((y_pred == 0) & (y_true == 1)).sum()) / false_alarm = int(((y_pred == 1) & (y_true == 0)).sum()) / print(miss, false_alarm) / print(float((y_true == y_pred).mean()), float((y_true == 0).mean())) / ones = [] / base = [] / for cut in (1, 2, 4): n_one = int((df[\"RUL\"] <= cut).sum()); ones.append(n_one); base.append(round(1 - n_one / len(df), 4)) / print(ones) / print(base)"
+      ],
+      "solution_code": "X = df[features]\ny = df[\"failure_soon\"]\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, random_state=42, stratify=y)\nprint(int(y_test.sum()))\n\nlazy = DummyClassifier(strategy=\"most_frequent\")\nlazy.fit(X_train, y_train)\nprint(round(float(lazy.score(X_test, y_test)), 4))\n\nhit = int(((y_pred == 1) & (y_true == 1)).sum())\nprint(hit)\nmiss = int(((y_pred == 0) & (y_true == 1)).sum())\nfalse_alarm = int(((y_pred == 1) & (y_true == 0)).sum())\nprint(miss, false_alarm)\nprint(float((y_true == y_pred).mean()), float((y_true == 0).mean()))\n\nones = []\nbase = []\nfor cut in (1, 2, 4):\n    n_one = int((df[\"RUL\"] <= cut).sum())\n    ones.append(n_one)\n    base.append(round(1 - n_one / len(df), 4))\nprint(ones)\nprint(base)\n",
+      "explanation": "y_test.sum(): stratify 덕에 평가용 6줄에 1 이 2줄 들어갑니다(전체 1 의 비율 9/30 = 30%).\nDummyClassifier(...).score(X_test, y_test): 스칼라 0.6667. 학습용에서 많은 쪽인 0 만 찍는 모델이라 평가용 6줄 중 0 인 4줄을 맞혀 4/6 입니다. 고장은 한 줄도 못 잡습니다.\n((y_pred == 1) & (y_true == 1)).sum(): ndarray(bool) 둘의 & -> ndarray(bool) -> 스칼라 2. 놓침 2(위치 1·8), 헛맞춤 1(위치 3).\n모델 정확도 0.7 대 전부 0 기준선 0.6. 모델이 기준선보다 10%p 높을 뿐이고 고장 4개 중 2개만 잡았습니다. 점수는 기준선과 나란히 놓고 읽습니다.\n임계값 1·2·4 에서 1 의 개수는 [6, 9, 15], 전부 0 기준선은 [0.8, 0.7, 0.5] 입니다. 라벨 정의가 바뀌면 같은 모델의 점수가 가지는 뜻도 바뀝니다.",
+      "pitfall": "점수만 보고 판단하기: 이 표에서 '곧 고장'이 17~30% 쯤이면 전부 0 이라고만 답해도 70~83% 가 나옵니다. 모델 정확도 85% 가 훌륭한 점수인지 알려면 기준선과 맞대야 합니다. 또 라벨 임계값(RUL 2 이하냐 4 이하냐)이 달라지면 1 의 비율이 달라져 기준선이 같이 달라지므로, 점수 옆에 어느 임계값의 점수인지를 적습니다. (y_pred == 1) & (y_true == 1) 을 괄호 없이 쓰면 연산자 우선순위 때문에 ValueError 가 납니다."
+    }
+  ]
+}

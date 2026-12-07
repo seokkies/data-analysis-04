@@ -1,0 +1,127 @@
+{
+ "unit": 13,
+ "unit_title": "추세와 변동성과 주기",
+ "problems": [
+  {
+   "id": "13-1",
+   "type": "steps",
+   "title": "이동평균 만들고 첫 유효값/끝값으로 방향 읽기",
+   "concepts": [
+    "rolling",
+    "mean",
+    "NaN 개수",
+    "dropna",
+    "iloc[0] / iloc[-1]",
+    "방향 판정"
+   ],
+   "situation": "엔진 1의 센서 s_3, s_7 를 10사이클 적은 표입니다. 점 하나는 흔들리니 창 4짜리 이동평균(rolling(window=4).mean())으로 다듬어 방향을 읽습니다. rolling 만 쓰면 숫자가 아니라 창 객체가 나오고, 이동평균 앞쪽은 NaN 이라 dropna 를 안 하면 첫 값이 NaN 이 되어 방향 판정이 조용히 틀립니다. 한 줄씩 타입과 값을 확인하세요.",
+   "setup_code": "import pandas as pd\n\ne1 = pd.DataFrame({\n    \"time_cycles\": range(1, 11),\n    \"s_3\": [1580, 1584, 1583, 1588, 1590, 1593, 1592, 1597, 1601, 1604],\n    \"s_7\": [554.0, 553.8, 553.9, 553.5, 553.4, 553.1, 553.2, 552.9, 552.6, 552.4],\n})\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) e1[\"s_3\"].rolling(window=4) 만 쓴 결과의 타입 이름을 출력 (계산을 안 붙였을 때)\n# 2) 그 뒤에 .mean() 을 붙인 결과 m 의 타입 이름과 NaN 개수를 한 줄에 출력\n# 3) m 을 list 로 출력\n# 4) m.dropna() 한 v 의 길이, 첫 값, 끝 값을 한 줄에 출력\n# 5) s_3 의 방향을 v 의 끝값 > 첫값 이면 \"상승\", 아니면 \"하강\" 으로 출력\n# 6) s_7 도 같은 방법(이동평균 -> dropna -> 끝값과 첫값 비교)으로 방향을 출력\n\n",
+   "expected_output": "Rolling\nSeries 3\n[nan, nan, nan, 1583.75, 1586.25, 1588.5, 1590.75, 1593.0, 1595.75, 1598.5]\n7 1583.75 1598.5\n상승\n하강\n",
+   "hints": [
+    "쓸 도구: rolling(window=4), .mean(), isna().sum(), tolist(), dropna(), iloc[0], iloc[-1].",
+    "rolling(window=4) 는 창 객체이고 .mean() 을 붙여야 Series 가 됩니다. 창 4 이면 앞 3개가 NaN 입니다. 방향은 m 이 아니라 m.dropna() 의 iloc[0] 과 iloc[-1] 을 비교합니다. NaN 과의 비교는 항상 False 입니다.",
+    "r = e1[\"s_3\"].rolling(window=4)\nprint(type(r).__name__)\nm = r.mean()\nprint(type(m).__name__, int(m.isna().sum()))\nprint(m.tolist())\nv = m.dropna()\nprint(len(v), v.iloc[0], v.iloc[-1])\nprint(\"상승\" if v.iloc[-1] > v.iloc[0] else \"하강\")\nv7 = e1[\"s_7\"].rolling(window=4).mean().dropna()\nprint(\"상승\" if v7.iloc[-1] > v7.iloc[0] else \"하강\")"
+   ],
+   "solution_code": "r = e1[\"s_3\"].rolling(window=4)\nprint(type(r).__name__)\nm = r.mean()\nprint(type(m).__name__, int(m.isna().sum()))\nprint(m.tolist())\nv = m.dropna()\nprint(len(v), v.iloc[0], v.iloc[-1])\nprint(\"상승\" if v.iloc[-1] > v.iloc[0] else \"하강\")\nv7 = e1[\"s_7\"].rolling(window=4).mean().dropna()\nprint(\"상승\" if v7.iloc[-1] > v7.iloc[0] else \"하강\")\n",
+   "explanation": "e1[\"s_3\"].rolling(window=4): Series -> 창 객체(Rolling). 아직 값이 아닙니다.\n.mean(): 창 객체 -> Series(길이 10 그대로). 창 4 이면 앞 3개가 NaN, 그 뒤부터 1583.75, 1586.25, ... 입니다. 첫 유효값은 4번째 줄에 나옵니다.\nm.dropna(): Series -> Series(길이 7). NaN 을 버리고 첫 유효값 1583.75, 끝값 1598.5 를 비교합니다. 끝값이 크니 s_3 는 \"상승\".\n같은 방법을 s_7 에 쓰면 첫 유효값 > 끝값이라 \"하강\". 센서마다 방향이 다를 수 있습니다.\niloc[0], iloc[-1]: Series -> 스칼라. v.iloc[0] 은 NaN 이 지워진 뒤의 첫 줄이라 이동평균 첫 값입니다.",
+   "pitfall": "dropna 를 빼고 m.iloc[0] 과 m.iloc[-1] 을 비교하는 실수: m.iloc[0] 이 NaN 이라 m.iloc[-1] > m.iloc[0] 이 항상 False 가 되고, 오르는 s_3 가 오류 없이 \"하강\"으로 나옵니다. 이 문제에서 직접 해 보면 s_3 가 하강으로 찍힙니다. 이동평균을 만든 뒤에는 NaN 개수(창 - 1)를 확인하고 dropna 를 먼저 합니다. 또 방향은 두 점(첫/끝)만 본 판정이므로 창 크기를 바꿔도 같은 결론인지 같이 보는 습관이 필요합니다."
+  },
+  {
+   "id": "13-2",
+   "type": "fix",
+   "title": "값의 이동표준편차를 '흔들림'으로 읽는 판정 고치기",
+   "concepts": [
+    "rolling().std()",
+    "diff().rolling().std()",
+    "표준편차 vs 변화량 흔들림",
+    "평균 내기"
+   ],
+   "situation": "센서 a 는 10 -> 13 -> 10 -> 13 으로 계속 오르내리고, 센서 b 는 한 방향으로 곧게 오르기만 합니다. 어느 쪽이 더 '흔들리는가'를 이동표준편차로 가르는데, 아래 코드는 값 자체의 rolling(4).std() 를 평균내서 b 를 더 흔들린다고 답합니다. 값의 이동표준편차는 곧게 오르는 것도 크게 읽어 냅니다. 추세를 걷어낸 변화량(diff)의 이동표준편차로 고치세요.",
+   "setup_code": "import pandas as pd\n\na = pd.Series([10, 13, 10, 13, 10, 13, 10, 13, 10, 13, 10, 13], dtype=float)\nb = pd.Series([10, 11.5, 13, 14.5, 16, 17.5, 19, 20.5, 22, 23.5, 25, 26.5])\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) a, b 값의 rolling(4).std() 평균 (소수 셋째 자리까지)\n# 2) a, b 변화량(diff)의 rolling(4).std() 평균 (소수 셋째 자리까지)\n# 3) 흔들림이 큰 쪽의 이름 (\"흔들림 큰 쪽: a\" 형태). 계속 오르내리는 쪽이 더 흔들리는 것\n\nva = a.rolling(4).std().mean()\nvb = b.rolling(4).std().mean()\nprint(round(va, 3), round(vb, 3))\nprint(\"흔들림 큰 쪽:\", \"a\" if va > vb else \"b\")\n",
+   "expected_output": "1.732 1.936\n3.464 0.0\n흔들림 큰 쪽: a\n",
+   "hints": [
+    "추세를 걷어낸 흔들림: s.diff().rolling(4).std().mean().",
+    "값 자체의 rolling().std() 는 곧게 오르는 값도 창 안에서 퍼져 보여 커집니다. diff() 를 먼저 하면 곧은 상승은 일정한 변화량이라 표준편차가 0 이 됩니다. 값 기준 두 숫자는 참고로 그대로 두고, 변화량 기준 두 숫자를 새로 만들어 그걸로 판정하세요.",
+    "va = a.rolling(4).std().mean()\nvb = b.rolling(4).std().mean()\nprint(round(va, 3), round(vb, 3))\nda = a.diff().rolling(4).std().mean()\ndb = b.diff().rolling(4).std().mean()\nprint(round(da, 3), round(db, 3))\nprint(\"흔들림 큰 쪽:\", \"a\" if da > db else \"b\")"
+   ],
+   "solution_code": "va = a.rolling(4).std().mean()\nvb = b.rolling(4).std().mean()\nprint(round(va, 3), round(vb, 3))\n\nda = a.diff().rolling(4).std().mean()\ndb = b.diff().rolling(4).std().mean()\nprint(round(da, 3), round(db, 3))\nprint(\"흔들림 큰 쪽:\", \"a\" if da > db else \"b\")\n",
+   "explanation": "a.rolling(4).std(): Series -> Series(앞 3개 NaN). .mean() 은 NaN 을 빼고 평균내므로 스칼라. a 는 1.732, b 는 1.936. 곧게 오르는 b 가 더 크게 나옵니다. 표준편차는 흔들림이 아니라 창 안의 퍼짐이라 추세만 있어도 큽니다.\na.diff(): Series -> Series(첫 줄 NaN). a 는 +3, -3 을 반복하고 b 는 +1.5 만 반복합니다.\na.diff().rolling(4).std().mean(): 스칼라. a 는 3.464, b 는 0.0 (변화량이 일정해서 표준편차 0). 추세를 걷어내고 나면 계속 오르내리는 a 가 흔들린다는 걸 바로 알 수 있습니다.\n판정은 두 숫자가 모두 있을 때 '값의 퍼짐'(추세 + 흔들림)과 '변화량의 퍼짐'(흔들림)을 구분해 적습니다.",
+   "pitfall": "값의 이동표준편차만 보고 \"b 가 더 흔들린다\"고 적는 실수: 오류가 없고 값(a 1.732 < b 1.936)도 그럴듯해서 놓치기 쉽습니다. 실제로 b 는 변화량이 늘 +1.5 로 일정한 곧은 상승입니다. 13단원 원본에서도 s_11 은 값의 이동표준편차가 2.74배인데 변화량 쪽은 0.79배였습니다(추세가 급해진 것). 값의 이동표준편차 증가를 보면 \"퍼졌다\"까지만 말하고, 흔들림 여부는 diff().rolling().std() 로 확인합니다."
+  },
+  {
+   "id": "13-3",
+   "type": "compose",
+   "title": "이동표준편차 기준선으로 변화점 회차 찾기",
+   "concepts": [
+    "rolling().std()",
+    "dropna 후 iloc 슬라이스",
+    "기준선 배수",
+    "조건 필터",
+    "iloc[0]",
+    "연속 여부"
+   ],
+   "situation": "s_11 센서 20사이클입니다. 앞 12사이클은 거의 평평하고 13사이클부터 크게 출렁입니다. 창 4 의 이동표준편차를 만들고, '평소'(NaN 을 버린 뒤 첫 6개 평균)의 2배를 처음 넘은 사이클을 변화점으로 봅니다. 기준을 구할 때 dropna 를 먼저 하는지, 배수를 바꿔도 같은 회차인지 확인합니다.",
+   "setup_code": "import pandas as pd\n\nvals = [100.0, 100.4, 99.8, 100.2, 99.9, 100.3, 100.1, 99.7, 100.2, 100.0, 100.3, 99.9,\n        101.5, 98.2, 102.6, 97.4, 103.5, 96.5, 104.8, 95.4]\ne1 = pd.DataFrame({\"time_cycles\": range(1, len(vals) + 1), \"s_11\": vals})\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) e1[\"s_11\"] 의 rolling(4).std() 를 rs 로 만들고, rs 의 타입 이름과 NaN 개수를 한 줄에 출력\n# 2) NaN 을 먼저 버린(dropna) 뒤 앞 6개의 평균을 base('평소')로 만들어 소수 셋째 자리까지 출력\n# 3) rs 가 base 의 2배를 넘은 줄의 time_cycles 를 over 로 만들고, over 의 타입 이름, 개수, 사이클 list 를 한 줄에 출력\n# 4) over 의 첫 사이클을 정수(변화점)로 출력\n# 5) over 가 끊김 없이 이어지는지(사이클 번호 차이가 모두 1) bool 로 출력\n# 6) 배수를 1.5, 2, 3 으로 바꿨을 때 처음 넘은 사이클을 {배수: 사이클} dict 로 출력 (사이클은 정수로)\n\n",
+   "expected_output": "Series 3\n0.244\nSeries 8 [13, 14, 15, 16, 17, 18, 19, 20]\n13\nTrue\n{1.5: 13, 2: 13, 3: 13}\n",
+   "hints": [
+    "쓸 도구: rolling(4).std(), dropna(), iloc[:6].mean(), 불리언 조건으로 열 고르기, iloc[0], diff().dropna() == 1.",
+    "base = rs.dropna().iloc[:6].mean() 처럼 dropna 가 먼저입니다. rs.iloc[:6] 은 NaN 3개가 섞인 구간입니다. over = e1[\"time_cycles\"][rs > base * 2] 는 조건을 만족한 사이클 번호만 남긴 Series 입니다. over.iloc[0] 이 처음 넘은 사이클이고, (over.diff().dropna() == 1).all() 로 이어짐을 봅니다.",
+    "rs = e1[\"s_11\"].rolling(4).std()\nprint(type(rs).__name__, int(rs.isna().sum()))\nbase = rs.dropna().iloc[:6].mean()\nprint(round(base, 3))\nover = e1[\"time_cycles\"][rs > base * 2]\nprint(type(over).__name__, len(over), over.tolist())\nprint(int(over.iloc[0]))\nprint(bool((over.diff().dropna() == 1).all()))\nprint({k: int(e1[\"time_cycles\"][rs > base * k].iloc[0]) for k in (1.5, 2, 3)})"
+   ],
+   "solution_code": "rs = e1[\"s_11\"].rolling(4).std()\nprint(type(rs).__name__, int(rs.isna().sum()))\nbase = rs.dropna().iloc[:6].mean()\nprint(round(base, 3))\nover = e1[\"time_cycles\"][rs > base * 2]\nprint(type(over).__name__, len(over), over.tolist())\nprint(int(over.iloc[0]))\nprint(bool((over.diff().dropna() == 1).all()))\nprint({k: int(e1[\"time_cycles\"][rs > base * k].iloc[0]) for k in (1.5, 2, 3)})\n",
+   "explanation": "e1[\"s_11\"].rolling(4).std(): Series -> Series(길이 20, 앞 3개 NaN). 타입은 Series 입니다.\nrs.dropna().iloc[:6].mean(): Series -> Series(17) -> Series(6) -> 스칼라 0.244. '평소'는 NaN 을 버린 뒤 앞쪽 6개입니다.\ne1[\"time_cycles\"][rs > base * 2]: 불리언 Series 로 사이클 번호 Series 를 거른 것(Series, 8개). 13~20 사이클이 기준을 넘었습니다. 13사이클의 창에 처음으로 101.5 가 들어와 이동표준편차가 갑자기 커진 겁니다.\nover.iloc[0]: Series -> 스칼라 13. over.diff().dropna() == 1 은 불리언 Series 이고 .all() 은 스칼라 True. 13 이후 끊김 없이 이어집니다.\n배수 1.5, 2, 3 모두 13 이라 이 데이터에서는 판정이 배수에 안 흔들립니다. 안 흔들리는지 확인하는 것이 중요하고, 실데이터에서는 169~173 처럼 조금씩 달라집니다.",
+   "pitfall": "기준(평소)을 rs.iloc[:6].mean() 로 구하는 실수: 앞 6줄 중 3줄이 NaN 이라 실제로는 3개 평균(0.257)이 되어 base 가 0.244 에서 슬쩍 달라집니다. 오류는 없고 변화점은 같아 보여도 데이터에 따라 어긋날 수 있습니다. 또 idxmax() 로 처음 넘은 자리를 찾을 때 넘은 게 하나도 없으면 오류 없이 0 이 나옵니다. 끝으로 이 변화점 13 은 '창 안에 처음 큰 값이 들어온 회차'이고 실제 변화는 창 길이만큼 앞일 수 있으니 \"13사이클에 고장 시작\"이라고 쓰지 않습니다."
+  },
+  {
+   "id": "13-4",
+   "type": "steps",
+   "title": "자기상관이 높아도 주기가 아닌 것 잔차로 확인하기",
+   "concepts": [
+    "autocorr",
+    "rolling(center=True)",
+    "잔차 = 값 - 이동평균",
+    "groupby(index.hour)",
+    "NaN 개수"
+   ],
+   "situation": "1시간마다 3일(72시간) 적은 센서값 s 입니다. 위로 꾸준히 오르는 추세에 잡음만 있고 하루 주기는 없습니다. s.autocorr(24) 는 0.98 로 높아서 '24시간 주기가 있다'고 읽기 쉽습니다. 추세를 이동평균으로 걷어낸 잔차에서 다시 재서 주기가 아님을 확인합니다. 한 줄이 돌려주는 타입과 길이도 같이 봅니다.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nrng = np.random.default_rng(1)\nidx = pd.date_range(\"2024-03-01\", periods=72, freq=\"h\")\ns = pd.Series(np.arange(72) * 0.5 + rng.normal(0, 1, 72), index=idx)\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) s.autocorr(24) 를 소수 둘째 자리까지 출력 (원본 자기상관)\n# 2) 추세 trend = s.rolling(24, center=True).mean() 의 NaN 개수를 출력\n# 3) 잔차 r = (s - trend).dropna() 의 길이를 출력\n# 4) 잔차의 autocorr(24) 를 소수 둘째 자리까지 출력\n# 5) 잔차를 시간대(r.index.hour)별로 평균한 hm 의 타입 이름과 길이를 한 줄에 출력\n# 6) 추세만 있고 잡음이 없는 0, 1, 2, ..., 71 열(pd.Series(np.arange(72.0)))의 autocorr(24) 를 소수 넷째 자리까지 출력\n\n",
+   "expected_output": "0.98\n23\n49\n-0.06\nSeries 24\n1.0\n",
+   "hints": [
+    "쓸 도구: autocorr, rolling(24, center=True).mean(), dropna, groupby(r.index.hour).mean().",
+    "원본 s 의 autocorr 가 높아도 추세 때문일 수 있습니다. 잔차는 s - s.rolling(24, center=True).mean() 이고 center=True 는 앞뒤 12칸씩 NaN 이 생겨 23개가 사라집니다. 시간대 평균은 r.groupby(r.index.hour).mean() 으로 24개짜리 Series 입니다.",
+    "print(round(s.autocorr(24), 2))\ntrend = s.rolling(24, center=True).mean()\nprint(int(trend.isna().sum()))\nr = (s - trend).dropna()\nprint(len(r))\nprint(round(r.autocorr(24), 2))\nhm = r.groupby(r.index.hour).mean()\nprint(type(hm).__name__, len(hm))\nprint(round(pd.Series(np.arange(72.0)).autocorr(24), 4))"
+   ],
+   "solution_code": "print(round(s.autocorr(24), 2))\ntrend = s.rolling(24, center=True).mean()\nprint(int(trend.isna().sum()))\nr = (s - trend).dropna()\nprint(len(r))\nprint(round(r.autocorr(24), 2))\nhm = r.groupby(r.index.hour).mean()\nprint(type(hm).__name__, len(hm))\nprint(round(pd.Series(np.arange(72.0)).autocorr(24), 4))\n",
+   "explanation": "s.autocorr(24): Series -> 스칼라 0.98. 24칸 떨어진 자기 자신과의 상관인데 추세가 있으면 값이 같이 올라 높게 나옵니다. 주기가 있다는 증거가 아닙니다.\ns.rolling(24, center=True).mean(): Series -> Series(72, NaN 23개). 가운데 정렬이라 앞 12칸, 뒤 11칸이 비었습니다. 추세 역할입니다.\n(s - trend).dropna(): Series -> Series(49). 72 - 23 = 49줄. 이 잔차는 추세를 걷어낸 값입니다.\nr.autocorr(24): 스칼라 -0.06. 추세를 걷어내면 0 근처. 하루 주기가 없다는 쪽입니다. 다만 잔차가 49개라 lag 24 짝은 25쌍뿐이니 0 에 가까움이 확정이 아니라 '주기 증거 없음'까지만 말합니다.\nr.groupby(r.index.hour).mean(): Series 로 인덱스가 0~23 인 24개(시간대별 평균). 시계열 데이터에서 hour 별 평균을 낼 때 index.hour 를 씁니다.\n0, 1, ..., 71 은 잡음 없는 직선이라 autocorr(24) 가 1.0 입니다. 주기가 전혀 없는데도 1.0 입니다.",
+   "pitfall": "원본 자기상관 0.98 을 보고 \"24시간 주기 확인\"이라고 적는 실수: 이 데이터는 주기 없이 추세만 있는데 0.98 이 나오고, 잡음을 뺀 직선 0, 1, ..., 71 은 1.0 이 나옵니다. 오류 없이 높은 숫자가 나와서 그대로 믿기 쉽습니다. 추세를 걷어낸 잔차(s - rolling(24, center=True).mean())에서 재야 합니다. 또 center=True 로 만든 열은 미래 값이 섞이므로 예측용 열로 쓰지 않습니다."
+  },
+  {
+   "id": "13-5",
+   "type": "fix",
+   "title": "센서 쌍 뽑기와 상관을 관계로 읽는 코드 고치기",
+   "concepts": [
+    "corr",
+    "diff().corr()",
+    "쌍 만들기 j=i+1",
+    "iloc[i, j]",
+    "추세가 만든 상관"
+   ],
+   "situation": "센서 s_2, s_3, s_4 를 30사이클 적은 표입니다. s_2 와 s_3 은 서로 무관한 잡음에 같은 추세만 얹은 것이고, s_4 는 s_2 에 직접 따라 움직이게 만든 값입니다. 아래 코드는 쌍을 만들 때 j 를 0 부터 돌려서 자기 자신과 겹친 쌍까지 넣고, 원본 상관만 적습니다. 쌍 수와 상관 계산 두 군데를 고치세요.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nrng = np.random.default_rng(3)\nt = np.arange(30) * 1.0\na = t + rng.normal(0, 1.0, 30)\nb = t + rng.normal(0, 1.0, 30)\nc = -0.5 * a + rng.normal(0, 0.3, 30)\ne1 = pd.DataFrame({\"s_2\": a, \"s_3\": b, \"s_4\": c})\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) 센서 쌍의 개수 (서로 다른 두 센서의 조합. 겹침·자기 자신 제외)\n# 2) 쌍마다 \"센서A 센서B 원본상관 변화량상관\" 한 줄 (상관은 소수 둘째 자리 반올림, 변화량 상관은 diff() 후 corr())\n\nsensors = [\"s_2\", \"s_3\", \"s_4\"]\ncorr = e1[sensors].corr()\npairs = []\nfor i in range(len(sensors)):\n    for j in range(len(sensors)):\n        pairs.append((sensors[i], sensors[j], round(float(corr.iloc[i, j]), 2)))\nprint(len(pairs))\nfor x, y, v in pairs:\n    print(x, y, v)\n",
+   "expected_output": "3\ns_2 s_3 0.99 0.13\ns_2 s_4 -1.0 -0.87\ns_3 s_4 -0.98 -0.02\n",
+   "hints": [
+    "쌍은 j 를 i + 1 부터 돌립니다. 변화량 상관은 e1[sensors].diff().corr().",
+    "range(i + 1, len(sensors)) 로 하면 자기 자신(i == j)과 같은 쌍의 뒤집힘((a,b)와 (b,a))이 없어집니다. 3개 센서면 쌍은 3개입니다. 원본 상관표 corr 옆에 변화량 상관표 dcorr = e1[sensors].diff().corr() 를 만들어 같은 칸 iloc[i, j] 를 같이 적습니다.",
+    "sensors = [\"s_2\", \"s_3\", \"s_4\"]\ncorr = e1[sensors].corr()\ndcorr = e1[sensors].diff().corr()\npairs = []\nfor i in range(len(sensors)):\n    for j in range(i + 1, len(sensors)):\n        pairs.append((sensors[i], sensors[j], round(float(corr.iloc[i, j]), 2), round(float(dcorr.iloc[i, j]), 2)))\nprint(len(pairs))\nfor x, y, v, d in pairs:\n    print(x, y, v, d)"
+   ],
+   "solution_code": "sensors = [\"s_2\", \"s_3\", \"s_4\"]\ncorr = e1[sensors].corr()\ndcorr = e1[sensors].diff().corr()\npairs = []\nfor i in range(len(sensors)):\n    for j in range(i + 1, len(sensors)):\n        pairs.append((sensors[i], sensors[j], round(float(corr.iloc[i, j]), 2), round(float(dcorr.iloc[i, j]), 2)))\nprint(len(pairs))\nfor x, y, v, d in pairs:\n    print(x, y, v, d)\n",
+   "explanation": "e1[sensors].corr(): DataFrame -> DataFrame(3x3, 대각선 1.0). corr.iloc[i, j] 는 스칼라 한 칸입니다.\nj 를 range(len(sensors)) 로 돌리면 3 x 3 = 9쌍이고 (s_2, s_2) 같은 자기 자신과 (a,b)/(b,a) 겹침이 들어갑니다. range(i + 1, ...) 로 돌리면 3쌍입니다.\ne1[sensors].diff().corr(): DataFrame -> DataFrame -> DataFrame. 값이 아니라 사이클 간 변화량끼리의 상관이라 같은 추세가 지워집니다.\ns_2 - s_3 은 원본 0.99 인데 변화량 0.13 입니다. 둘 다 같은 시간 추세만 따라 오른 것이라 관계가 아닙니다. s_2 - s_4 는 원본 -1.0, 변화량 -0.87 로 둘 다 강합니다. 이쪽이 진짜 짝입니다. 반대 방향은 마이너스를 붙여 적습니다.",
+   "pitfall": "원본 상관만 보고 \"s_2 와 s_3 이 거의 같이 움직인다(0.99)\"고 적는 실수: 오류 없이 세 쌍 모두 절댓값 0.98 이상이라 순위를 매겨도 의미가 없습니다. 이 데이터에서 s_2 - s_3 의 변화량 상관은 0.13, s_3 - s_4 는 -0.02 로 거의 0 입니다. 추세(시간)가 만든 상관입니다. 둘 다 높은 쌍(s_2 - s_4)만 관계로 읽습니다. 쌍을 만들 때 j 를 0 부터 돌리면 9쌍이 나오는데, 같은 쌍이 두 번 세어지고 자기 자신도 들어갑니다."
+  }
+ ]
+}

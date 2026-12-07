@@ -1,0 +1,128 @@
+{
+ "unit": 12,
+ "unit_title": "시계열 데이터와 시간 인덱스",
+ "problems": [
+  {
+   "id": "12-1",
+   "type": "steps",
+   "title": "글자 시각을 시간 인덱스로 올리고 정렬 확인하기",
+   "concepts": [
+    "to_datetime",
+    "set_index",
+    "sort_index",
+    "is_monotonic_increasing",
+    "loc 시각/날짜 선택"
+   ],
+   "situation": "압력기 외부 온도를 시간 단위로 적은 표입니다. timestamp 가 글자(str)이고 줄 순서도 섞여 있습니다. to_datetime -> set_index -> sort_index 순서로 시간 인덱스를 만들고, 단계마다 print 로 타입·정렬 상태를 확인합니다. 마지막에는 loc 으로 시각 하나와 하루를 꺼내 한 줄이 돌려주는 타입(Series / DataFrame)을 비교합니다.",
+   "setup_code": "import pandas as pd\n\nts_raw = pd.DataFrame({\n    \"timestamp\": [\"2024-03-01 23:00:00\", \"2024-03-01 22:00:00\", \"2024-03-02 01:00:00\",\n                  \"2024-03-02 00:00:00\", \"2024-03-02 03:00:00\", \"2024-03-02 02:00:00\"],\n    \"temp_out\": [20.5, 20.1, 19.2, 19.8, 18.4, 18.9],\n})\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) ts_raw[\"timestamp\"] 열을 시각으로 바꾼 결과의 타입 이름을 출력\n# 2) 그 결과를 timestamp 열에 다시 넣고 set_index(\"timestamp\") 한 표 ts 의 인덱스가 시간순(단조 증가)인지 출력\n# 3) ts 를 sort_index() 한 뒤 다시 시간순인지 출력\n# 4) 정렬한 ts 의 shape 와 열 이름 list 를 한 줄에 출력 (timestamp 가 열에서 인덱스로 옮겨 갔는지 확인)\n# 5) 2024-03-02 01:00:00 한 시점을 loc 으로 꺼내 타입 이름과 temp_out 값을 한 줄에 출력\n# 6) \"2024-03-02\" 하루를 loc 으로 꺼내 타입 이름과 줄 수를 한 줄에 출력\n\n",
+   "expected_output": "Series\nFalse\nTrue\n(6, 1) ['temp_out']\nSeries 19.2\nDataFrame 4\n",
+   "hints": [
+    "쓸 도구 순서: pd.to_datetime, 열 대입, set_index, index.is_monotonic_increasing, sort_index, ts.loc[...].",
+    "to_datetime 은 열(Series)을 받아 시각 Series 를 돌려줍니다. 그 결과를 ts_raw[\"timestamp\"] = ... 로 다시 넣어야 표가 바뀝니다. set_index 는 새 표를 돌려주므로 ts = ... 로 받고, 정렬도 ts = ts.sort_index() 처럼 다시 받습니다. loc 에 시각 하나를 주면 그 줄(Series), 날짜만 주면 그날 줄들(DataFrame)입니다.",
+    "ts_raw[\"timestamp\"] = pd.to_datetime(ts_raw[\"timestamp\"])\nprint(type(ts_raw[\"timestamp\"]).__name__)\nts = ts_raw.set_index(\"timestamp\")\nprint(ts.index.is_monotonic_increasing)\nts = ts.sort_index()\nprint(ts.index.is_monotonic_increasing)\nprint(ts.shape, ts.columns.tolist())\none = ts.loc[\"2024-03-02 01:00:00\"]\nprint(type(one).__name__, one[\"temp_out\"])\nday = ts.loc[\"2024-03-02\"]\nprint(type(day).__name__, len(day))"
+   ],
+   "solution_code": "ts_raw[\"timestamp\"] = pd.to_datetime(ts_raw[\"timestamp\"])\nprint(type(ts_raw[\"timestamp\"]).__name__)\nts = ts_raw.set_index(\"timestamp\")\nprint(ts.index.is_monotonic_increasing)\nts = ts.sort_index()\nprint(ts.index.is_monotonic_increasing)\nprint(ts.shape, ts.columns.tolist())\none = ts.loc[\"2024-03-02 01:00:00\"]\nprint(type(one).__name__, one[\"temp_out\"])\nday = ts.loc[\"2024-03-02\"]\nprint(type(day).__name__, len(day))\n",
+   "explanation": "pd.to_datetime(ts_raw[\"timestamp\"]): Series(글자) -> Series(시각). 타입은 그대로 Series 이고 안의 값이 시각이 됩니다. 이 줄은 값만 돌려줄 뿐 표를 바꾸지 않으므로 ts_raw[\"timestamp\"] = ... 로 되돌려 넣어야 합니다.\nts_raw.set_index(\"timestamp\"): DataFrame -> DataFrame. timestamp 열이 인덱스로 올라가서 열이 2개에서 1개(temp_out)로 줄어듭니다. 파일 순서 그대로라 ts.index.is_monotonic_increasing 은 False 입니다.\nts.sort_index(): DataFrame -> DataFrame. 인덱스(시각) 기준으로 다시 줄을 세우고 다시 True 가 됩니다. set_index 와 sort_index 는 항상 한 쌍으로 씁니다.\nts.loc[\"2024-03-02 01:00:00\"]: DataFrame -> Series (그 줄 하나, 값은 temp_out 19.2).\nts.loc[\"2024-03-02\"]: DataFrame -> DataFrame (그날 줄 4개). 하루가 24줄이 아니라 이 표가 가진 줄만큼 나옵니다(여기서는 00~03시 4줄).",
+   "pitfall": "set_index 만 하고 sort_index 를 빼먹는 실수: 오류 없이 지나가지만 줄 순서가 파일 순서 그대로라 temp_out.diff() 의 첫 값이 -0.4 로 나옵니다(정렬하면 +0.4). 변화 방향이 거꾸로 읽힙니다. 시각 기간 슬라이싱 ts.loc[\"2024-03-01 22:00\":\"2024-03-02 00:00\"] 은 정렬 전이면 KeyError('Value based partial slicing on non-monotonic DatetimeIndexes ...')가 납니다. 또 글자 상태로 sorted 하면 \"2024-3-10\" 이 \"2024-3-2\" 보다 앞에 오므로 to_datetime 을 먼저 한 뒤 정렬해야 합니다."
+  },
+  {
+   "id": "12-2",
+   "type": "fix",
+   "title": "빈 칸만 세다가 빠진 시각을 놓치는 코드 고치기",
+   "concepts": [
+    "isna",
+    "date_range",
+    "difference",
+    "빈 칸 vs 없는 줄",
+    "index.diff"
+   ],
+   "situation": "외부 온도 센서 기록 7줄이 있습니다. 08시 간격이 이상해 보여서 '빠진 데이터'를 세려는데, 아래 코드는 isna 로 빈 칸만 세어서 '1곳'이라고 답했습니다. 실제로는 줄 자체가 통째로 없는 시각도 있습니다. 있어야 할 시각 명단(date_range)과 비교하는 방식으로 고치세요. 줄이 없는 것과 칸이 빈 것은 다른 결측입니다.",
+   "setup_code": "import pandas as pd\n\nidx = pd.to_datetime([\"2024-03-01 00:00\", \"2024-03-01 01:00\", \"2024-03-01 03:00\", \"2024-03-01 04:00\",\n                      \"2024-03-01 05:00\", \"2024-03-01 08:00\", \"2024-03-01 09:00\"])\nts = pd.DataFrame({\"temp_out\": [20.0, 20.2, None, 20.8, 21.0, 21.9, 22.1]}, index=idx)\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) 칸이 빈 곳(NaN) 개수 (dict)\n# 2) 있어야 할 시각 수, 가진 줄 수, 통째로 없는 시각 수 (한 줄에 공백으로)\n# 3) 통째로 없는 시각 목록 (HH:MM 글자의 list)\n# 4) 가진 줄 사이의 간격(시간)별 개수 (dict: 간격(시간) -> 개수)\n\nprint(ts.isna().sum().to_dict())\n\nmissing = ts[ts[\"temp_out\"].isna()].index\nprint(len(ts), len(ts), len(missing))\nprint(missing.strftime(\"%H:%M\").tolist())\n\ngaps = pd.Series(ts.index).diff().dt.total_seconds().div(3600)\nprint(gaps.value_counts().to_dict())\n",
+   "expected_output": "{'temp_out': 1}\n10 7 3\n['02:00', '06:00', '07:00']\n{1.0: 4, 2.0: 1, 3.0: 1}\n",
+   "hints": [
+    "빈 칸은 isna, 없는 줄은 pd.date_range(처음, 끝, freq=\"h\") 로 만든 명단에서 difference 로 찾습니다.",
+    "isna 는 이미 있는 줄 안의 NaN 만 셉니다. 없는 줄은 ts.index 에 아예 없으니 isna 로 안 보입니다. full = date_range(ts.index.min(), ts.index.max(), freq=\"h\") 를 만들고 full.difference(ts.index) 를 missing 으로 쓰세요. 간격 개수는 sort_index() 로 정렬해서 찍으면 보기 쉽습니다.",
+    "print(ts.isna().sum().to_dict())\nfull = pd.date_range(ts.index.min(), ts.index.max(), freq=\"h\")\nmissing = full.difference(ts.index)\nprint(len(full), len(ts), len(missing))\nprint(missing.strftime(\"%H:%M\").tolist())\ngaps = pd.Series(ts.index).diff().dt.total_seconds().div(3600)\nprint(gaps.value_counts().sort_index().to_dict())"
+   ],
+   "solution_code": "print(ts.isna().sum().to_dict())\n\nfull = pd.date_range(ts.index.min(), ts.index.max(), freq=\"h\")\nmissing = full.difference(ts.index)\nprint(len(full), len(ts), len(missing))\nprint(missing.strftime(\"%H:%M\").tolist())\n\ngaps = pd.Series(ts.index).diff().dt.total_seconds().div(3600)\nprint(gaps.value_counts().sort_index().to_dict())\n",
+   "explanation": "ts.isna().sum().to_dict(): DataFrame -> Series(열별 NaN 수) -> dict. 03시 칸 하나가 비어 {'temp_out': 1}. 이건 '있는 줄 안의 빈 칸'만 센 것입니다.\npd.date_range(ts.index.min(), ts.index.max(), freq=\"h\"): 스칼라 둘 -> DatetimeIndex(00~09시 10개). '있어야 할 시각 명단'입니다.\nfull.difference(ts.index): DatetimeIndex 둘 -> DatetimeIndex. 명단에는 있고 표에는 없는 02시, 06시, 07시 3개. 가진 줄은 7개이고 10 - 7 = 3 으로 맞습니다.\nmissing.strftime(\"%H:%M\").tolist(): DatetimeIndex -> Index(글자) -> list.\npd.Series(ts.index).diff(): Series(Timedelta). 첫 줄은 NaT, dt.total_seconds().div(3600) 으로 시간 단위 숫자가 되고, value_counts().sort_index() 는 {1.0: 4, 2.0: 1, 3.0: 1} 입니다. 1시간이 아닌 간격(2시간, 3시간)이 구멍 자리입니다.\n03시는 줄은 있는데 칸이 비었고(isna 로 보임), 02·06·07시는 줄이 없습니다(isna 로 안 보임). 결측은 두 종류입니다.",
+   "pitfall": "ts[ts[\"temp_out\"].isna()].index 로 결측 시각을 뽑는 실수: 오류 없이 [03:00] 하나만 나오고 \"결측 1곳\"이라고 보고하게 됩니다. 실제로 통째로 없는 시각이 3개이니 빈 칸 1개 + 빠진 줄 3개 = 4곳이 문제입니다. 반대로 date_range 로 만든 명단의 길이를 줄 수로 착각하는 것도 조심해야 합니다. 명단 10개는 '있어야 할' 수이고 가진 줄은 7개입니다. 결측을 센 뒤에는 len(full), len(ts) 를 같이 찍어 맞춰 봅니다."
+  },
+  {
+   "id": "12-3",
+   "type": "compose",
+   "title": "하루 단위로 묶을 때 asfreq 와 resample 구분하기",
+   "concepts": [
+    "resample",
+    "mean",
+    "size",
+    "asfreq",
+    "agg",
+    "묶음 객체"
+   ],
+   "situation": "6시간마다 적은 외부 온도·진동 기록입니다. 3일치이고 3월 2일 06시 줄은 없습니다. 하루 단위로 요약하려는데, resample 에 계산을 안 붙이면 숫자가 아니라 묶음 객체가 나오고, asfreq 로 하루 눈금을 만들면 평균이 아니라 0시 값 하나만 나옵니다. 둘을 나란히 찍어 차이를 봅니다.",
+   "setup_code": "import pandas as pd\n\nidx = pd.to_datetime([\"2024-03-01 00:00\", \"2024-03-01 06:00\", \"2024-03-01 12:00\", \"2024-03-01 18:00\",\n                      \"2024-03-02 00:00\", \"2024-03-02 12:00\", \"2024-03-02 18:00\",\n                      \"2024-03-03 00:00\", \"2024-03-03 06:00\", \"2024-03-03 12:00\", \"2024-03-03 18:00\"])\nts = pd.DataFrame({\"temp_out\": [20, 24, 28, 22, 18, 30, 24, 21, 23, 27, 25],\n                   \"vibration\": [0.5, 0.6, 0.9, 0.7, 0.4, 1.2, 0.8, 0.5, 0.6, 1.0, 0.7]}, index=idx)\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) ts[\"temp_out\"].resample(\"D\") 만 쓴 결과의 타입 이름을 출력 (계산을 안 붙였을 때)\n# 2) 일별 평균을 구해 타입 이름과 소수 둘째 자리 반올림한 list 를 한 줄에 출력\n# 3) 일별 줄 수(size)를 list 로 출력\n# 4) 같은 열을 asfreq(\"D\") 로 올린 값을 list 로 출력 (resample 평균과 비교)\n# 5) temp_out 은 평균, vibration 은 최댓값으로 하루 요약표(agg 에 dict)를 만들어 타입 이름과 shape 를 출력\n# 6) 요약표의 vibration 열을 list 로 출력\n\n",
+   "expected_output": "DatetimeIndexResampler\nSeries [23.5, 24.0, 24.0]\n[4, 3, 4]\n[20, 18, 21]\nDataFrame (3, 2)\n[0.9, 1.2, 1.0]\n",
+   "hints": [
+    "쓸 도구: resample(\"D\"), .mean(), .size(), asfreq(\"D\"), .agg({열: 함수}).",
+    "resample(\"D\") 는 묶기만 한 객체라 .mean() 같은 계산을 붙여야 값이 나옵니다. 줄 수는 .size(). asfreq(\"D\") 는 묶지 않고 매일 0시 눈금의 값만 가져옵니다. 열마다 다른 대표값은 ts.resample(\"D\").agg({\"temp_out\": \"mean\", \"vibration\": \"max\"}) 입니다.",
+    "r = ts[\"temp_out\"].resample(\"D\")\nprint(type(r).__name__)\ndaily = r.mean()\nprint(type(daily).__name__, daily.round(2).tolist())\nprint(r.size().tolist())\nprint(ts[\"temp_out\"].asfreq(\"D\").tolist())\nsummary = ts.resample(\"D\").agg({\"temp_out\": \"mean\", \"vibration\": \"max\"})\nprint(type(summary).__name__, summary.shape)\nprint(summary[\"vibration\"].tolist())"
+   ],
+   "solution_code": "r = ts[\"temp_out\"].resample(\"D\")\nprint(type(r).__name__)\ndaily = r.mean()\nprint(type(daily).__name__, daily.round(2).tolist())\nprint(r.size().tolist())\nprint(ts[\"temp_out\"].asfreq(\"D\").tolist())\nsummary = ts.resample(\"D\").agg({\"temp_out\": \"mean\", \"vibration\": \"max\"})\nprint(type(summary).__name__, summary.shape)\nprint(summary[\"vibration\"].tolist())\n",
+   "explanation": "ts[\"temp_out\"].resample(\"D\"): Series -> 묶음 객체(DatetimeIndexResampler). 아직 숫자가 아닙니다. 이 상태로 print 하면 값이 아니라 객체 설명이 나옵니다.\nr.mean(): 묶음 객체 -> Series(3줄, 인덱스가 날짜). 3월 1일 (20+24+28+22)/4 = 23.5, 3월 2일 (18+30+24)/3 = 24.0.\nr.size(): 묶음 객체 -> Series. [4, 3, 4]. 3월 2일은 줄이 3개뿐입니다. 평균 옆에 항상 줄 수를 같이 봅니다.\nasfreq(\"D\"): Series -> Series. 하루 눈금(0시)에 있는 값 하나만 가져와 [20, 18, 21]. 묶어서 평균 낸 값과 전혀 다릅니다.\nts.resample(\"D\").agg({...}): DataFrame -> DataFrame (3, 2). 열마다 다른 대표값을 쓸 수 있습니다. vibration 최댓값은 [0.9, 1.2, 1.0].",
+   "pitfall": "asfreq(\"D\") 로 일별 값을 만드는 실수: 오류 없이 값 3개가 나와서 하루 평균처럼 보이지만 실제로는 0시 값 하나입니다(여기서 20, 18, 21 이고 평균은 23.5, 24.0, 24.0). 하루로 묶는 건 resample(\"D\").mean() 입니다. 또 평균만 보고 줄 수를 안 보면 3월 2일이 3줄짜리 평균이라는 걸 놓칩니다. resample(\"D\") 뒤에 아무 계산도 안 붙이고 값처럼 쓰면 값이 아니라 객체라 연산이 안 됩니다."
+  },
+  {
+   "id": "12-4",
+   "type": "fix",
+   "title": "엔진이 섞인 표에서 diff 가 만든 가짜 변화량 고치기",
+   "concepts": [
+    "diff",
+    "groupby + diff",
+    "엔진 경계",
+    "idxmax",
+    "시간축 diff 로 섞임 확인"
+   ],
+   "situation": "엔진 3대의 사이클 기록을 한 표에 이어 붙인 cm 입니다. 센서 s_4 의 사이클 간 변화량이 가장 큰 곳을 찾는데, 아래 코드는 표 전체에 diff 를 걸어서 엔진이 바뀌는 줄까지 변화량으로 계산했습니다. 오류는 없지만 '급변 1위'가 가짜입니다. 엔진별로 끊어서 고치세요.",
+   "setup_code": "import pandas as pd\n\ncm = pd.DataFrame({\n    \"unit_nr\": [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3],\n    \"time_cycles\": [1, 2, 3, 4] * 3,\n    \"s_4\": [1400.0, 1402.0, 1405.0, 1409.0, 1390.0, 1393.0, 1394.0, 1399.0, 1410.0, 1411.0, 1415.0, 1418.0],\n})\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) 변화량의 NaN 개수 (엔진마다 첫 줄은 비교할 윗줄이 없다)\n# 2) 변화량의 최솟값 (엔진 안에서는 오르기만 하는 데이터)\n# 3) 변화량 절댓값이 가장 큰 줄의 엔진 번호와 사이클 번호 (두 정수를 한 줄에, 공백으로)\n# 4) 시간축(time_cycles)에 diff 를 걸어 최솟값이 0보다 작으면 엔진이 섞인 것이다: 엔진을 끊은 time_cycles diff 의 최솟값 출력\n\nd = cm[\"s_4\"].diff()\nprint(int(d.isna().sum()))\nprint(d.min())\ntop = cm.loc[d.abs().idxmax()]\nprint(int(top[\"unit_nr\"]), int(top[\"time_cycles\"]))\nprint(cm[\"time_cycles\"].diff().min())\n",
+   "expected_output": "3\n1.0\n2 4\n1.0\n",
+   "hints": [
+    "엔진 번호로 끊은 diff: cm.groupby(\"unit_nr\")[\"s_4\"].diff().",
+    "cm[\"s_4\"].diff() 는 윗줄이 다른 엔진이어도 그대로 뺍니다. groupby(\"unit_nr\") 뒤에 열을 고르고 .diff() 를 붙이면 엔진 첫 줄마다 NaN 이 되고 길이는 12줄 그대로(Series)입니다. 시간축 diff 도 같은 방식으로 groupby 해야 엔진 경계의 음수가 사라집니다.",
+    "d = cm.groupby(\"unit_nr\")[\"s_4\"].diff()\nprint(int(d.isna().sum()))\nprint(d.min())\ntop = cm.loc[d.abs().idxmax()]\nprint(int(top[\"unit_nr\"]), int(top[\"time_cycles\"]))\nprint(cm.groupby(\"unit_nr\")[\"time_cycles\"].diff().min())"
+   ],
+   "solution_code": "d = cm.groupby(\"unit_nr\")[\"s_4\"].diff()\nprint(int(d.isna().sum()))\nprint(d.min())\ntop = cm.loc[d.abs().idxmax()]\nprint(int(top[\"unit_nr\"]), int(top[\"time_cycles\"]))\nprint(cm.groupby(\"unit_nr\")[\"time_cycles\"].diff().min())\n",
+   "explanation": "cm[\"s_4\"].diff(): Series(12) -> Series(12). 12줄이 한 줄로 이어져 있어서 엔진 1의 마지막 줄(1409)과 엔진 2의 첫 줄(1390)도 빼서 -19.0 이 생깁니다. NaN 은 맨 첫 줄 1개뿐입니다.\ncm.groupby(\"unit_nr\")[\"s_4\"].diff(): DataFrameGroupBy -> Series(12). 엔진 안에서만 빼므로 엔진마다 첫 줄이 NaN(3개)이고 최솟값은 1.0(오르기만 함)입니다.\nd.abs().idxmax(): Series -> 스칼라(인덱스 라벨 7). cm.loc[7] 은 엔진 2의 4사이클이고 변화량 5.0 입니다.\n시간축 확인: cm[\"time_cycles\"].diff().min() 은 엔진을 안 끊으면 -3.0(4 -> 1 로 되돌아감). 사이클 번호가 줄어드는 줄이 있으면 엔진이 섞였다는 신호입니다. groupby 후에는 최솟값이 1.0 입니다.",
+   "pitfall": "표 전체에 diff 를 거는 실수: 오류가 없고 NaN 도 1개뿐이라 정상처럼 보이지만, 엔진 경계 두 곳에서 -19.0(엔진 1 -> 2), +11.0(엔진 2 -> 3)이 나옵니다. 그래서 변화량 절댓값 1위가 엔진 2 의 1사이클(진짜 변화가 아닌 가짜)로 찍힙니다. 평균·표준편차 같은 요약은 거의 안 변해서 숫자로는 안 잡힙니다. 확인법은 시간축(time_cycles)에 diff 를 걸어 음수가 나오는지 보는 것이고, 고치는 법은 항상 groupby 로 대상을 끊고 diff 를 겁니다."
+  },
+  {
+   "id": "12-5",
+   "type": "steps",
+   "title": "dropna 로 지운 뒤 간격이 깨지는 것 확인하고 채우기",
+   "concepts": [
+    "dropna",
+    "index diff 간격 재기",
+    "ffill",
+    "interpolate",
+    "isna",
+    "shape"
+   ],
+   "situation": "1시간마다 적은 압력 기록 9줄입니다. 06시 줄은 통째로 없고, pressure 칸 2개는 비어 있습니다. dropna 로 빈 줄을 지우면 줄 수만 줄고 끝나는 게 아니라 시각 간격이 깨집니다. 지운 뒤 간격을 다시 재고, ffill 과 interpolate 가 같은 빈 칸을 어떻게 다르게 채우는지 한 줄씩 봅니다.",
+   "setup_code": "import pandas as pd\n\nidx = pd.date_range(\"2024-03-01 00:00\", periods=10, freq=\"h\").delete([6])\nts = pd.DataFrame({\"pressure\": [5.0, 5.2, None, 5.8, 6.0, None, 6.6, 6.8, 7.0],\n                   \"vibration\": [0.4, 0.5, 0.6, 0.8, 0.7, 0.9, 1.0, 1.1, 1.0]}, index=idx)\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) ts 의 shape 와 pressure 의 NaN 개수를 한 줄에 출력\n# 2) ts.dropna() 한 표 dropped 의 shape 를 출력\n# 3) dropped 인덱스의 간격(시간)별 개수를 sort_index 한 dict 로 출력 (간격 -> 개수)\n# 4) pressure 를 ffill 한 list 를 출력\n# 5) pressure 를 interpolate 한 list 를 소수 둘째 자리까지 출력\n# 6) interpolate 한 뒤에도 남은 NaN 개수를 출력\n\n",
+   "expected_output": "(9, 2) 2\n(7, 2)\n{1.0: 4, 2.0: 1, 3.0: 1}\n[5.0, 5.2, 5.2, 5.8, 6.0, 6.0, 6.6, 6.8, 7.0]\n[5.0, 5.2, 5.5, 5.8, 6.0, 6.3, 6.6, 6.8, 7.0]\n0\n",
+   "hints": [
+    "쓸 도구: shape, isna().sum(), dropna(), pd.Series(index).diff(), dt.total_seconds, value_counts, ffill, interpolate.",
+    "dropna 는 NaN 이 있는 줄을 통째로 지워서 줄 수가 줄고(DataFrame), 지운 뒤 인덱스 간격은 pd.Series(dropped.index).diff().dt.total_seconds().div(3600) 에 value_counts().sort_index().to_dict() 로 봅니다. ffill 은 앞 값을 복사하는 계단, interpolate 는 앞뒤를 직선으로 이은 값입니다. 둘 다 길이는 그대로(Series)입니다.",
+    "print(ts.shape, int(ts[\"pressure\"].isna().sum()))\ndropped = ts.dropna()\nprint(dropped.shape)\ngaps = pd.Series(dropped.index).diff().dt.total_seconds().div(3600)\nprint(gaps.value_counts().sort_index().to_dict())\nprint(ts[\"pressure\"].ffill().tolist())\nfilled = ts[\"pressure\"].interpolate()\nprint(filled.round(2).tolist())\nprint(int(filled.isna().sum()))"
+   ],
+   "solution_code": "print(ts.shape, int(ts[\"pressure\"].isna().sum()))\ndropped = ts.dropna()\nprint(dropped.shape)\ngaps = pd.Series(dropped.index).diff().dt.total_seconds().div(3600)\nprint(gaps.value_counts().sort_index().to_dict())\nprint(ts[\"pressure\"].ffill().tolist())\nfilled = ts[\"pressure\"].interpolate()\nprint(filled.round(2).tolist())\nprint(int(filled.isna().sum()))\n",
+   "explanation": "ts.shape: (9, 2). 10시간 중 06시 줄이 없어 9줄이고, pressure 의 빈 칸은 2개입니다. 줄이 없는 것과 칸이 빈 것은 따로 셉니다.\nts.dropna(): DataFrame -> DataFrame (7, 2). 빈 칸이 있는 줄 2개를 통째로 지웠습니다.\npd.Series(dropped.index).diff(): Series(Timedelta). 1시간 간격이 4개, 2시간이 1개, 3시간이 1개입니다. 지우기 전에는 06시 하나만 구멍이었는데, 지운 뒤에는 시각 구멍이 더 늘었습니다. 다음 줄과의 diff 는 1시간 변화가 아니라 2~3시간 변화가 됩니다.\nts[\"pressure\"].ffill(): Series -> Series(9). 빈 칸에 앞 값 복사. [5.0, 5.2, 5.2, 5.8, 6.0, 6.0, ...] 계단 모양입니다.\nts[\"pressure\"].interpolate(): Series -> Series(9). 앞뒤 직선이라 5.5, 6.3 이 들어갑니다. 길이는 그대로이고 NaN 은 0개입니다.\n단, interpolate 는 줄 순서(칸) 기준으로 직선을 긋습니다. 06시 줄이 아예 없으니 그 구멍은 여전히 안 메워져 있습니다(asfreq(\"h\") 로 줄을 만든 뒤 채우는 순서가 필요).",
+   "pitfall": "시계열에서 ts.dropna() 부터 하는 실수: 줄이 9개에서 7개로 줄고 평균은 거의 안 변해서 문제가 없어 보입니다. 하지만 시각 간격이 1시간 4개, 2시간 1개, 3시간 1개로 깨져서 이후 diff / rolling 이 시간 폭이 다른 값을 같은 한 칸으로 취급합니다. interpolate() 가 NaN 0개를 돌려줘도 06시 줄은 그대로 비어 있으니 \"다 채웠다\"고 하면 안 됩니다. 줄이 없는 시각은 asfreq 로 격자를 만든 뒤 채워야 합니다(14단원)."
+  }
+ ]
+}

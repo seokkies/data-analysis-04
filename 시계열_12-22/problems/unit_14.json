@@ -1,0 +1,129 @@
+{
+ "unit": 14,
+ "unit_title": "리샘플링과 시점 결측",
+ "problems": [
+  {
+   "id": "14-1",
+   "type": "steps",
+   "title": "시간 인덱스 만들고 측정 간격 진단하기",
+   "concepts": [
+    "to_datetime",
+    "set_index",
+    "sort_index",
+    "index.freq",
+    "to_series().diff()",
+    "value_counts",
+    "idxmax"
+   ],
+   "situation": "열처리 설비의 제어출력을 10초마다 적은 표 8줄입니다. 파일에서 09:00:50 줄이 09:00:40 줄보다 앞에 적혀 있고, 중간에 간격이 벌어진 곳도 있습니다. 시간 인덱스를 만들고 정렬한 뒤, 간격을 초 단위 숫자로 재서 가장 큰 공백이 언제 시작해 언제 끝나는지 찾습니다. 한 줄이 돌려주는 타입도 같이 확인하세요.",
+   "setup_code": "import pandas as pd\n\nraw = pd.DataFrame({\n    \"timestamp\": [\"2024-03-01 09:00:00\", \"2024-03-01 09:00:10\", \"2024-03-01 09:00:20\", \"2024-03-01 09:00:50\",\n                  \"2024-03-01 09:00:40\", \"2024-03-01 09:01:00\", \"2024-03-01 09:02:10\", \"2024-03-01 09:02:20\"],\n    \"power\": [0.40, 0.41, 0.42, 0.45, 0.44, 0.46, 0.52, 0.53],\n})\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) raw[\"timestamp\"] 를 시각으로 바꿔 다시 넣고, set_index(\"timestamp\") 한 표 u 의 인덱스가 시간순인지 출력\n# 2) u.sort_index() 한 표 df 의 인덱스가 시간순인지, 그리고 df.index.freq 를 한 줄에 출력\n# 3) 간격을 초 단위 숫자로 잰 gaps (df.index.to_series().diff().dt.total_seconds()) 의 타입 이름과 NaN 개수를 한 줄에 출력\n# 4) gaps 의 간격별 개수를 sort_index 한 dict 로 출력 (간격(초) -> 개수)\n# 5) 가장 큰 공백이 끝나는 시각 end (gaps.idxmax()) 와 시작 시각을 한 줄에 출력 (시작 = end - Timedelta(seconds=gaps.max()))\n\n",
+   "expected_output": "False\nTrue None\nSeries 1\n{10.0: 5, 20.0: 1, 70.0: 1}\n2024-03-01 09:02:10 2024-03-01 09:01:00\n",
+   "hints": [
+    "쓸 도구: to_datetime, set_index, sort_index, is_monotonic_increasing, index.freq, to_series().diff(), dt.total_seconds, value_counts, idxmax, pd.Timedelta.",
+    "to_datetime 결과를 열에 다시 넣은 뒤 set_index, 정렬은 sort_index 입니다. 인덱스에는 .diff() 가 없어서 to_series() 로 Series 로 바꾼 뒤 diff 를 겁니다. diff 는 '지금 - 윗줄' 이라 idxmax() 는 가장 큰 공백이 끝나는 시각을 줍니다. 시작은 거기서 공백 길이를 빼서 구합니다.",
+    "raw[\"timestamp\"] = pd.to_datetime(raw[\"timestamp\"])\nu = raw.set_index(\"timestamp\")\nprint(u.index.is_monotonic_increasing)\ndf = u.sort_index()\nprint(df.index.is_monotonic_increasing, df.index.freq)\ngaps = df.index.to_series().diff().dt.total_seconds()\nprint(type(gaps).__name__, int(gaps.isna().sum()))\nprint(gaps.value_counts().sort_index().to_dict())\nend = gaps.idxmax()\nprint(end, end - pd.Timedelta(seconds=gaps.max()))"
+   ],
+   "solution_code": "raw[\"timestamp\"] = pd.to_datetime(raw[\"timestamp\"])\nu = raw.set_index(\"timestamp\")\nprint(u.index.is_monotonic_increasing)\ndf = u.sort_index()\nprint(df.index.is_monotonic_increasing, df.index.freq)\ngaps = df.index.to_series().diff().dt.total_seconds()\nprint(type(gaps).__name__, int(gaps.isna().sum()))\nprint(gaps.value_counts().sort_index().to_dict())\nend = gaps.idxmax()\nprint(end, end - pd.Timedelta(seconds=gaps.max()))\n",
+   "explanation": "raw.set_index(\"timestamp\"): DataFrame -> DataFrame. 파일 그대로라 09:00:50 다음 09:00:40 이 와서 u.index.is_monotonic_increasing 은 False 입니다.\nu.sort_index(): DataFrame -> DataFrame. 이제 True. df.index.freq 는 None 입니다. pandas 는 이 표가 몇 초 간격인지 모릅니다(간격이 일정하지 않으니 당연).\ndf.index.to_series().diff(): Series(Timedelta). .dt.total_seconds() 로 초 단위 숫자(float) Series 가 됩니다. 첫 줄은 비교할 윗줄이 없어 NaN 1개입니다.\ngaps.value_counts().sort_index().to_dict(): dict. {10.0: 5, 20.0: 1, 70.0: 1}. 가장 흔한 간격 10초가 이 표의 기준 주기입니다. 20초는 기록 하나를 건너뛴 자리, 70초는 통째로 빈 공백입니다.\ngaps.idxmax(): Series -> 스칼라(Timestamp). 가장 큰 간격이 '끝나는' 시각 09:02:10 을 줍니다. 시작은 거기서 70초를 뺀 09:01:00 입니다.",
+   "pitfall": "sort_index 를 빼먹는 실수: 정렬 안 한 표에 asfreq(\"10s\") 를 걸면 오류 없이 15줄짜리 표가 나와서 문제없어 보입니다. asfreq(\"10s\", method=\"ffill\") 를 붙여야 ValueError('index must be monotonic increasing or decreasing')가 납니다. 또 df.index.freq 가 None 이라고 해서 간격이 10초 하나라고 믿으면 안 됩니다. 이 표는 20초, 70초 간격이 있어서 rolling(6) 이 항상 1분이 아닙니다. 간격은 diff 후 value_counts 로 직접 확인합니다."
+  },
+  {
+   "id": "14-2",
+   "type": "compose",
+   "title": "asfreq 와 resample 의 빈 칸 차이 비교하기",
+   "concepts": [
+    "asfreq",
+    "resample().mean()",
+    "df[[열]] vs df[열]",
+    "notna().sum()",
+    "DataFrame 만들기",
+    "다운샘플링"
+   ],
+   "situation": "시각이 10초 눈금에서 조금씩 어긋난 열처리 제어출력 기록 12줄입니다(09:00:11 처럼). 10초 격자에 올리는 asfreq 는 눈금에 딱 맞는 원본만 올리고 나머지를 버립니다. resample 은 눈금 칸 안의 원본을 평균냅니다. 둘이 만든 빈 칸 수가 다름을 확인하고, 1분으로 듬성하게 만들 때도 비교합니다.",
+   "setup_code": "import pandas as pd\n\nidx = pd.to_datetime([\"2024-03-01 09:00:00\", \"2024-03-01 09:00:11\", \"2024-03-01 09:00:20\", \"2024-03-01 09:00:31\",\n                      \"2024-03-01 09:00:40\", \"2024-03-01 09:00:52\", \"2024-03-01 09:01:00\", \"2024-03-01 09:01:10\",\n                      \"2024-03-01 09:01:29\", \"2024-03-01 09:01:41\", \"2024-03-01 09:01:50\", \"2024-03-01 09:02:00\"])\ndf = pd.DataFrame({\"power\": [0.40, 0.42, 0.43, 0.45, 0.44, 0.48, 0.50, 0.52, 0.51, 0.55, 0.57, 0.60]}, index=idx)\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) df[\"power\"] 와 df[[\"power\"]] 의 타입 이름을 한 줄에 출력 (Series / DataFrame 구분)\n# 2) df[[\"power\"]].asfreq(\"10s\") 를 a, df[[\"power\"]].resample(\"10s\").mean() 을 r 로 만들고 a 와 r 의 shape 를 한 줄에 출력\n# 3) a 와 r 의 power 열 NaN 개수를 한 줄에 출력\n# 4) asfreq 가 올린(NaN 이 아닌) 원본 개수와 전체 원본 줄 수 len(df) 를 한 줄에 출력\n# 5) r 에서 power 가 NaN 인 시각을 HH:MM:SS 글자 list 로 출력\n# 6) df[[\"power\"]] 를 1분으로 asfreq 한 값 list 와 resample(\"1min\").mean() 한 값(소수 셋째 자리) list 를 한 줄씩 출력\n\n",
+   "expected_output": "Series DataFrame\n(13, 1) (13, 1)\n6 1\n7 12\n['09:01:30']\n[0.4, 0.5, 0.6]\n[0.437, 0.53, 0.6]\n",
+   "hints": [
+    "쓸 도구: df[[열]], asfreq(\"10s\"), resample(\"10s\").mean(), isna().sum(), notna().sum(), index.strftime, asfreq(\"1min\").",
+    "asfreq 는 눈금(00, 10, 20초...)과 시각이 정확히 같은 원본만 올리고 나머지는 버립니다. resample().mean() 은 눈금 한 칸(예: 09:00:10~09:00:19) 안에 들어온 원본을 평균냅니다. 칸 안에 원본이 하나도 없을 때만 NaN 입니다. df[\"power\"] 는 Series, df[[\"power\"]] 는 열 하나짜리 DataFrame 입니다.",
+    "print(type(df[\"power\"]).__name__, type(df[[\"power\"]]).__name__)\na = df[[\"power\"]].asfreq(\"10s\")\nr = df[[\"power\"]].resample(\"10s\").mean()\nprint(a.shape, r.shape)\nprint(int(a[\"power\"].isna().sum()), int(r[\"power\"].isna().sum()))\nprint(int(a[\"power\"].notna().sum()), len(df))\nprint(r[r[\"power\"].isna()].index.strftime(\"%H:%M:%S\").tolist())\nprint(df[[\"power\"]].asfreq(\"1min\")[\"power\"].tolist())\nprint(df[[\"power\"]].resample(\"1min\").mean()[\"power\"].round(3).tolist())"
+   ],
+   "solution_code": "print(type(df[\"power\"]).__name__, type(df[[\"power\"]]).__name__)\na = df[[\"power\"]].asfreq(\"10s\")\nr = df[[\"power\"]].resample(\"10s\").mean()\nprint(a.shape, r.shape)\nprint(int(a[\"power\"].isna().sum()), int(r[\"power\"].isna().sum()))\nprint(int(a[\"power\"].notna().sum()), len(df))\nprint(r[r[\"power\"].isna()].index.strftime(\"%H:%M:%S\").tolist())\nprint(df[[\"power\"]].asfreq(\"1min\")[\"power\"].tolist())\nprint(df[[\"power\"]].resample(\"1min\").mean()[\"power\"].round(3).tolist())\n",
+   "explanation": "df[\"power\"]: DataFrame -> Series. df[[\"power\"]]: DataFrame -> DataFrame(열 하나짜리 표). 이중 대괄호는 표를 유지하고, 이후 .asfreq / .resample 결과도 표입니다.\nasfreq(\"10s\"): DataFrame -> DataFrame(13, 1). 09:00:00 ~ 09:02:00 눈금 13개를 깔고 시각이 눈금과 정확히 같은 원본만 가져옵니다(09:00:00, 00:20, 00:40, 01:00, 01:10, 01:50, 02:00 의 7개). 나머지 5줄(09:00:11 같은 어긋난 시각)은 버리고 NaN 이 6칸입니다.\nresample(\"10s\").mean(): DataFrame -> DataFrame(13, 1). 눈금 칸 안의 원본을 평균해서 어긋난 원본도 씁니다. 원본이 하나도 없는 09:01:30 칸 하나만 NaN 입니다.\na[\"power\"].notna().sum(): 스칼라 7. 원본 12줄 중 7개만 올린 것입니다. NaN 개수가 6 vs 1 로 달라 보이지만 둘 다 같은 데이터에서 나왔습니다.\n1분으로 듬성하게 만들 때: asfreq 는 09:00, 09:01, 09:02 정각 값 3개만 [0.4, 0.5, 0.6] 이고, resample 은 칸 안 평균 [0.437, 0.53, 0.6] 입니다. asfreq 는 12줄 중 3줄만 썼습니다.",
+   "pitfall": "asfreq 를 \"원본을 그대로 격자에 올리는 도구\"로 믿는 실수: 눈금에 정확히 맞는 시각만 올립니다. 이 표는 12줄 중 7줄만 올라가고 5줄이 조용히 버려지며, 빈 칸 6개를 \"센서가 6칸 빠졌다\"고 읽게 됩니다. 실제로 센서가 아무것도 못 적은 칸은 resample 이 알려 준 09:01:30 하나입니다. 듬성하게(1분) 만들 때도 asfreq 는 정각 값만 가져옵니다. 촘촘히 올릴 때 asfreq, 듬성하게 만들 때 resample 을 쓰되, 어긋난 시각이 있으면 먼저 notna().sum() 과 len(df) 를 비교합니다."
+  },
+  {
+   "id": "14-3",
+   "type": "fix",
+   "title": "불규칙한 시각에 선형 보간을 쓰고 앞쪽 NaN 을 놓치는 코드 고치기",
+   "concepts": [
+    "interpolate",
+    "interpolate(method=\"time\")",
+    "ffill / bfill 한계",
+    "남은 NaN 확인"
+   ],
+   "situation": "소입로 온도 5개를 적은 Series s 입니다. 시각이 불규칙해서 09:00:20 과 09:01:10 사이 간격이 길고, 맨 앞 칸(09:00:00)은 NaN 입니다. 09:00:20 의 빈 칸을 채우려고 interpolate() 를 썼는데 칸 개수만 보고 선을 그어 값이 틀립니다. 앞쪽 NaN 은 interpolate 가 못 채우는데 이것도 놓쳤습니다. 둘 다 고치세요.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nidx = pd.to_datetime([\"2024-03-01 09:00:00\", \"2024-03-01 09:00:10\", \"2024-03-01 09:00:20\",\n                      \"2024-03-01 09:01:10\", \"2024-03-01 09:01:20\"])\ns = pd.Series([np.nan, 10, np.nan, 40, 50.0], index=idx)\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) 09:00:20 의 빈 칸을 시각 간격에 비례해 채운 값 (09:00:10 의 10 과 09:01:10 의 40 사이, 시각 비례)\n# 2) 채우고 남은 NaN 개수 (맨 앞 칸도 채워서 0 이 되어야 함)\n# 3) 채운 값 5개를 list 로\n\nfilled = s.interpolate()\nprint(filled.iloc[2])\nprint(int(filled.isna().sum()))\nprint(filled.tolist())\n",
+   "expected_output": "15.0\n0\n[10.0, 10.0, 15.0, 40.0, 50.0]\n",
+   "hints": [
+    "시각 기준 보간은 interpolate(method=\"time\"). 맨 앞 NaN 은 bfill() 로 채웁니다.",
+    "기본 interpolate() 는 칸 번호 기준 직선이라 시각이 불규칙하면 어긋난 값을 줍니다. method=\"time\" 이면 10초 지점의 10 과 70초 뒤의 40 사이에서 10초 간 만큼만 갑니다. 또 interpolate 는 앞쪽 NaN 을 앞 값이 없어서 못 채웁니다. 뒤 값을 복사하는 bfill() 을 이어 붙이세요.",
+    "filled = s.interpolate(method=\"time\").bfill()\nprint(filled.iloc[2])\nprint(int(filled.isna().sum()))\nprint(filled.tolist())"
+   ],
+   "solution_code": "filled = s.interpolate(method=\"time\").bfill()\nprint(filled.iloc[2])\nprint(int(filled.isna().sum()))\nprint(filled.tolist())\n",
+   "explanation": "s.interpolate(): Series -> Series. 시각을 안 보고 줄 번호만 봅니다. 10(칸 1)과 40(칸 3) 사이 칸 2 를 정중앙 25.0 으로 채웁니다.\ns.interpolate(method=\"time\"): Series -> Series. 시각 기준입니다. 09:00:10 의 10 에서 09:01:10 의 40 까지 60초 동안 30 올랐고, 09:00:20 은 10초 지점이라 10 + 30 x 10/60 = 15.0 입니다.\n.bfill(): Series -> Series. 뒤 값을 앞 칸에 복사합니다. interpolate 는 맨 앞 NaN(앞 값 없음)을 못 채우므로 이어서 bfill 이 필요합니다. 반대로 ffill 은 맨 뒤 NaN 을 채웁니다. 한쪽만 쓰면 그쪽 끝은 비어 있습니다.\nfilled.isna().sum(): 스칼라. 0 이 나와야 \"다 채웠다\"입니다. 결과는 [10.0, 10.0, 15.0, 40.0, 50.0] 입니다. 앞 칸 10.0 은 측정값이 아니라 복사한 추정값입니다.",
+   "pitfall": "선형 interpolate() 를 시각이 불규칙한 데이터에 쓰는 실수: 오류 없이 값이 나오고(25.0) 그럴듯해 보입니다. 시각으로 재면 15.0 이 맞아서 10 가까이 틀립니다. 단, 격자(asfreq) 위에서는 칸 간격이 모두 같아서 두 방법이 같은 값을 냅니다(원본 14단원 표는 같았음). 그래서 이 차이는 격자를 깔기 전에 보간하는 순간에야 드러납니다. 또 interpolate 는 맨 앞 NaN 을 안 채우니 채운 뒤 isna().sum() 을 항상 찍어 봅니다."
+  },
+  {
+   "id": "14-4",
+   "type": "fix",
+   "title": "보간을 격자보다 먼저 해서 NaN 이 남는 순서 고치기",
+   "concepts": [
+    "asfreq",
+    "interpolate(method=\"time\")",
+    "처리 순서",
+    "결측 비율",
+    "dropna 의 부작용"
+   ],
+   "situation": "소입로 출력·온도를 10초마다 적은 표인데 09:00:30, 09:00:40, 09:01:10 줄이 통째로 없습니다. 7줄만 있습니다. 아래 코드는 보간을 먼저 하고 격자(asfreq)를 나중에 깔아서, 줄이 없던 자리가 보간 뒤에 새로 생겨 NaN 6칸이 그대로 남습니다. 빈 칸은 격자를 깐 다음에야 보입니다. 순서를 고치고 추정한 비율도 같이 출력하세요.",
+   "setup_code": "import pandas as pd\n\nidx = pd.date_range(\"2024-03-01 09:00:00\", periods=10, freq=\"10s\").delete([3, 4, 7])\ndf = pd.DataFrame({\"power\": [0.40, 0.42, 0.44, 0.46, 0.50, 0.52, 0.60],\n                   \"temp\": [800, 802, 805, 809, 812, 816, 820]}, index=idx)\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) 격자(10초)에 올린 직후 열별 빈 칸 비율(%) dict, 소수 첫째 자리까지\n# 2) 채운 뒤 표의 shape 와 남은 NaN 총 개수를 한 줄에\n# 3) 채운 power 열 list (소수 둘째 자리까지)\n\nfixed = df.interpolate(method=\"time\").asfreq(\"10s\")\nprint(fixed.shape, int(fixed.isna().sum().sum()))\nprint(fixed[\"power\"].round(2).tolist())\n",
+   "expected_output": "{'power': 30.0, 'temp': 30.0}\n(10, 2) 0\n[0.4, 0.42, 0.44, 0.45, 0.45, 0.46, 0.5, 0.51, 0.52, 0.6]\n",
+   "hints": [
+    "순서: 격자 asfreq -> 빈 칸 확인 isna().mean() -> interpolate(method=\"time\").",
+    "df.interpolate 는 있는 줄 사이만 채웁니다. 없는 줄은 asfreq 로 격자를 깔아야 NaN 으로 생깁니다. grid = df.asfreq(\"10s\") 를 먼저 만들고, (grid.isna().mean() * 100).round(1).to_dict() 로 비율을 찍은 뒤 grid.interpolate(method=\"time\") 으로 채우세요.",
+    "grid = df.asfreq(\"10s\")\nprint((grid.isna().mean() * 100).round(1).to_dict())\nfixed = grid.interpolate(method=\"time\")\nprint(fixed.shape, int(fixed.isna().sum().sum()))\nprint(fixed[\"power\"].round(2).tolist())"
+   ],
+   "solution_code": "grid = df.asfreq(\"10s\")\nprint((grid.isna().mean() * 100).round(1).to_dict())\nfixed = grid.interpolate(method=\"time\")\nprint(fixed.shape, int(fixed.isna().sum().sum()))\nprint(fixed[\"power\"].round(2).tolist())\n",
+   "explanation": "df.asfreq(\"10s\"): DataFrame(7, 2) -> DataFrame(10, 2). 09:00:00 ~ 09:01:30 격자 10줄을 깔고, 없던 3줄이 NaN 으로 생깁니다. 이때 비로소 빈 칸이 드러납니다.\n(grid.isna().mean() * 100).round(1).to_dict(): bool DataFrame -> Series(열별 비율) -> dict. 3/10 이라 {'power': 30.0, 'temp': 30.0}. 채운 칸 비율은 보고서에 적습니다.\ngrid.interpolate(method=\"time\"): DataFrame -> DataFrame(10, 2). 10줄 그대로 NaN 이 0 이 됩니다. power 는 [0.4, 0.42, 0.44, 0.45, 0.45, 0.46, 0.5, 0.51, 0.52, 0.6] 입니다.\ndf.interpolate(method=\"time\").asfreq(\"10s\"): 먼저 보간을 하면 7줄에는 빈 칸이 없어 아무것도 안 채우고, 그 뒤 asfreq 가 줄을 만들어 NaN 6칸(3줄 x 열 2개)이 그대로 남습니다. 순서가 결과를 바꿉니다.",
+   "pitfall": "보간 -> 격자 순서로 쓰는 실수: 에러 없이 (10, 2) 표가 나와서 정상처럼 보이지만 NaN 6칸이 남습니다. 또 격자를 깐 뒤 grid.dropna() 로 지우면 7줄로 돌아가 간격이 10초 4개, 20초 1개, 30초 1개로 들쭉날쭉해지고 구멍이 되살아납니다. 순서는 항상 격자 -> 결측 확인 -> 채우기입니다. 채운 값은 측정이 아니라 추정이므로 채운 비율(30.0%)을 같이 적습니다."
+  },
+  {
+   "id": "14-5",
+   "type": "compose",
+   "title": "전처리 함수 하나로 묶고 반환값·간격 점검하기",
+   "concepts": [
+    "def / return",
+    "sort_index",
+    "resample().mean()",
+    "interpolate(method=\"time\")",
+    "rolling(min_periods=1)",
+    "간격 점검"
+   ],
+   "situation": "열처리 설비 기록 8줄입니다(시각이 10초 눈금에서 어긋나고 줄 순서도 일부 섞임, 09:00:40 ~ 09:01:23 사이 공백). 정렬 -> 10초 격자(resample.mean) -> 시각 보간까지 한 함수 preprocess(df, freq) 로 묶으세요. 함수가 DataFrame 을 돌려주는지(return), 처리 뒤 간격이 일정한지, 남은 NaN 이 0인지, 추정 비율은 얼마인지 print 로 확인합니다. 마지막에 rolling(window=3, min_periods=1) 추세선의 첫 칸이 원본 값 하나일 뿐임을 확인합니다.",
+   "setup_code": "import pandas as pd\n\nidx = pd.to_datetime([\"2024-03-01 09:00:00\", \"2024-03-01 09:00:12\", \"2024-03-01 09:00:30\", \"2024-03-01 09:00:21\",\n                      \"2024-03-01 09:00:40\", \"2024-03-01 09:01:23\", \"2024-03-01 09:01:30\", \"2024-03-01 09:01:40\"])\nraw = pd.DataFrame({\"power\": [0.40, 0.42, 0.46, 0.44, 0.45, 0.52, 0.54, 0.56],\n                    \"temp\": [800, 802, 810, 806, 808, 820, 823, 826]}, index=idx)\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 0) 함수 preprocess(df, freq=\"10s\") 를 만든다: 정렬(sort_index) -> resample(freq).mean() -> interpolate(method=\"time\") 한 표를 return\n# 1) ready = preprocess(raw) 의 shape 와 남은 NaN 총 개수를 한 줄에 출력\n# 2) ready 인덱스의 간격(초)별 개수 dict 를 출력 (격자라면 하나뿐)\n# 3) 보간 전(정렬 -> resample(10s).mean())의 열별 빈 칸 비율(%) dict 를 소수 첫째 자리까지, power 열 빈 칸 개수를 한 줄에 출력\n# 4) ready[\"power\"] 를 소수 셋째 자리까지 list 로 출력\n# 5) ready[\"power\"].rolling(window=3, min_periods=1).mean() 을 trend 로 만들어, trend 의 첫 값이 ready[\"power\"] 의 첫 값과 같은지(bool)와 trend 의 끝 값(소수 셋째 자리)을 한 줄에 출력\n\n",
+   "expected_output": "(11, 2) 0\n{10.0: 10}\n{'power': 27.3, 'temp': 27.3} 3\n[0.4, 0.42, 0.44, 0.46, 0.45, 0.468, 0.485, 0.503, 0.52, 0.54, 0.56]\nTrue 0.54\n",
+   "hints": [
+    "쓸 도구: def, sort_index, resample(freq).mean(), interpolate(method=\"time\"), return, index.to_series().diff().dt.total_seconds(), rolling(min_periods=1).",
+    "함수 안에서 grid = df.sort_index().resample(freq).mean() 로 격자를 만들고, clean = grid.interpolate(method=\"time\") 후 return clean 을 꼭 씁니다. 비율은 보간 전 grid 에서 재야 하니 함수 밖에서 같은 두 줄로 grid 를 한 번 더 만들어 isna().mean() 를 봅니다. 첫 값 비교는 ==, 소수는 round(...,3).",
+    "def preprocess(df, freq=\"10s\"):\n    grid = df.sort_index().resample(freq).mean()\n    clean = grid.interpolate(method=\"time\")\n    return clean\n\nready = preprocess(raw)\nprint(ready.shape, int(ready.isna().sum().sum()))\nprint(ready.index.to_series().diff().dt.total_seconds().value_counts().to_dict())\ngrid = raw.sort_index().resample(\"10s\").mean()\nprint((grid.isna().mean() * 100).round(1).to_dict(), int(grid[\"power\"].isna().sum()))\nprint(ready[\"power\"].round(3).tolist())\ntrend = ready[\"power\"].rolling(window=3, min_periods=1).mean()\nprint(trend.iloc[0] == ready[\"power\"].iloc[0], round(trend.iloc[-1], 3))"
+   ],
+   "solution_code": "def preprocess(df, freq=\"10s\"):\n    grid = df.sort_index().resample(freq).mean()\n    clean = grid.interpolate(method=\"time\")\n    return clean\n\nready = preprocess(raw)\nprint(ready.shape, int(ready.isna().sum().sum()))\nprint(ready.index.to_series().diff().dt.total_seconds().value_counts().to_dict())\ngrid = raw.sort_index().resample(\"10s\").mean()\nprint((grid.isna().mean() * 100).round(1).to_dict(), int(grid[\"power\"].isna().sum()))\nprint(ready[\"power\"].round(3).tolist())\ntrend = ready[\"power\"].rolling(window=3, min_periods=1).mean()\nprint(trend.iloc[0] == ready[\"power\"].iloc[0], round(trend.iloc[-1], 3))\n",
+   "explanation": "preprocess(raw): 함수 안에서 sort_index(DataFrame) -> resample(\"10s\").mean()(DataFrame, 11줄 격자) -> interpolate(method=\"time\")(DataFrame). return 된 값은 DataFrame(11, 2)이고 NaN 0개입니다.\nready.index.to_series().diff().dt.total_seconds().value_counts(): dict {10.0: 10}. 격자를 깔았으니 간격이 10초 하나뿐이어야 합니다. 이렇게 처리 뒤에도 간격을 재야 합니다.\n보간 전 grid: 11줄 중 NaN 3줄 -> 27.3%. 칸 안에 원본이 없던 09:00:50, 09:01:00, 09:01:10 입니다. 채운 칸이 27.3% 이고 3칸 연속 이어서 채운 구간이 있다는 사실을 리포트에 적습니다.\nready[\"power\"]: [0.4, 0.42, 0.44, 0.46, 0.45, 0.468, 0.485, 0.503, 0.52, 0.54, 0.56]. 0.468~0.503 은 보간으로 채운 추정값(직선)입니다.\nrolling(window=3, min_periods=1).mean(): Series -> Series(길이 그대로, NaN 없음). 첫 칸은 평균이 아니라 원본 1개짜리라 trend.iloc[0] == 원본 첫 값(True)입니다. 끝 값은 0.54.",
+   "pitfall": "함수 끝에 return clean 을 빼먹는 실수: 함수 호출은 오류 없이 None 을 돌려주고, 뒤의 ready.shape 에서야 AttributeError 가 납니다. 어디서 틀렸는지 찾기 어렵습니다. 함수를 만들면 돌려받은 표의 shape 부터 찍어 봅니다. 또 min_periods=1 은 NaN 을 없애 주지만 첫 칸 trend 는 원본 값 그대로이고 두 번째 칸도 값 2개짜리 평균이라 맨 앞 몇 칸은 다른 기준의 평균입니다. 함수 안의 resample 대신 asfreq 로 바꾸면 이 데이터에서 어긋난 시각 원본이 버려집니다."
+  }
+ ]
+}

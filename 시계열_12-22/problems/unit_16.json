@@ -1,0 +1,132 @@
+{
+ "unit": 16,
+ "unit_title": "시계열 종합 실습",
+ "problems": [
+  {
+   "id": "16-1",
+   "type": "steps",
+   "title": "죽은 센서 거르는 기준과 경계 센서 확인하기",
+   "concepts": [
+    "열 이름 list comprehension",
+    "std",
+    "불리언 Series 로 거르기",
+    "idxmax / idxmin",
+    "기준 바꿔 보기",
+    "corrwith"
+   ],
+   "situation": "엔진 2 한 대의 센서 6개(s_1, s_2, s_3, s_6, s_8, s_15) 10사이클입니다. 값이 거의 안 변하는 '죽은 센서'를 표준편차 기준으로 걸러 내고 살아 있는 센서가 시간(time_cycles)을 따라 움직이는지 봅니다. std == 0 만으로는 s_6 처럼 아주 조금 흔들리는 센서가 남습니다. 열 이름 list 는 startswith 로 코드로 만들고, 한 줄이 돌려주는 타입(Series / list / 스칼라)을 같이 확인하세요.",
+   "setup_code": "import pandas as pd\n\ne2 = pd.DataFrame({\n    \"time_cycles\": range(1, 11),\n    \"s_1\": [518.5] * 10,\n    \"s_2\": [642.1, 642.3, 642.2, 642.6, 642.9, 643.0, 643.3, 643.4, 643.8, 644.1],\n    \"s_3\": [100.0] * 10,\n    \"s_6\": [21.601, 21.599, 21.6, 21.6, 21.6, 21.6, 21.6, 21.6, 21.6, 21.6],\n    \"s_8\": [8.40, 8.41, 8.39, 8.41, 8.40, 8.42, 8.40, 8.41, 8.39, 8.42],\n    \"s_15\": [8.42, 8.44, 8.43, 8.47, 8.50, 8.53, 8.55, 8.58, 8.62, 8.66],\n})\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) 센서 열 이름만 모은 list sc (c.startswith(\"s_\") 인 열)를 출력\n# 2) stds = e2[sc].std() 의 타입 이름과 길이를 한 줄에 출력\n# 3) 표준편차가 정확히 0 인 센서 list 와, 0.01 이하(dead = stds[stds <= 0.01])인 센서 이름 list 를 한 줄씩 출력\n# 4) dead 쪽 가장 큰 표준편차의 센서 이름(idxmax)과 값(소수 여섯째 자리), alive(stds > 0.01) 쪽 가장 작은 센서 이름(idxmin)과 값(소수 넷째 자리)을 한 줄에 출력\n# 5) 기준을 0.001, 0.01, 0.05 로 바꿨을 때 죽은 센서 개수를 {기준: 개수} dict 로 출력\n# 6) alive 센서와 time_cycles 의 상관(e2[alive.index].corrwith(e2[\"time_cycles\"]))의 타입 이름과 소수 둘째 자리 dict 를 한 줄에 출력\n\n",
+   "expected_output": "['s_1', 's_2', 's_3', 's_6', 's_8', 's_15']\nSeries 6\n['s_1', 's_3']\n['s_1', 's_3', 's_6']\ns_6 0.000471 s_8 0.0108\n{0.001: 3, 0.01: 3, 0.05: 4}\nSeries {'s_2': 0.99, 's_8': 0.22, 's_15': 0.98}\n",
+   "hints": [
+    "쓸 도구: df.columns, startswith, std(), 불리언 Series 로 거르기, idxmax, idxmin, corrwith.",
+    "stds[stds <= 0.01] 은 조건을 만족한 센서만 남긴 Series 라 인덱스가 센서 이름입니다. dead.idxmax() 는 dead 쪽에서 표준편차가 가장 큰 센서 이름(스칼라)이고 alive.idxmin() 은 alive 쪽 가장 작은 이름입니다. 두 센서 사이가 기준선이 놓일 틈입니다. corrwith 는 표 열마다 한 Series 와의 상관을 센서 이름을 인덱스로 하는 Series 로 돌려줍니다.",
+    "sc = [c for c in e2.columns if c.startswith(\"s_\")]\nprint(sc)\nstds = e2[sc].std()\nprint(type(stds).__name__, len(stds))\nprint([c for c in sc if stds[c] == 0])\ndead = stds[stds <= 0.01]\nalive = stds[stds > 0.01]\nprint(dead.index.tolist())\nprint(dead.idxmax(), round(dead.max(), 6), alive.idxmin(), round(alive.min(), 4))\nprint({t: int((stds <= t).sum()) for t in (0.001, 0.01, 0.05)})\ncw = e2[alive.index].corrwith(e2[\"time_cycles\"])\nprint(type(cw).__name__, cw.round(2).to_dict())"
+   ],
+   "solution_code": "sc = [c for c in e2.columns if c.startswith(\"s_\")]\nprint(sc)\nstds = e2[sc].std()\nprint(type(stds).__name__, len(stds))\nprint([c for c in sc if stds[c] == 0])\ndead = stds[stds <= 0.01]\nalive = stds[stds > 0.01]\nprint(dead.index.tolist())\nprint(dead.idxmax(), round(dead.max(), 6), alive.idxmin(), round(alive.min(), 4))\nprint({t: int((stds <= t).sum()) for t in (0.001, 0.01, 0.05)})\ncw = e2[alive.index].corrwith(e2[\"time_cycles\"])\nprint(type(cw).__name__, cw.round(2).to_dict())\n",
+   "explanation": "[c for c in e2.columns if c.startswith(\"s_\")]: Index -> list. time_cycles 는 걸러지고 센서 6개만 남습니다.\ne2[sc].std(): DataFrame -> Series(길이 6, 인덱스는 센서 이름). 열마다 표준편차입니다.\nstds[stds <= 0.01]: Series + bool Series -> Series. s_1, s_3 은 딱 0 이지만 s_6 은 0.000471 이라 std == 0 로는 못 거릅니다. 0.01 이하로 잡으면 s_1, s_3, s_6 세 개가 죽은 센서입니다.\ndead.idxmax(), alive.idxmin(): Series -> 스칼라(센서 이름). 죽은 쪽 최대가 s_6(0.000471), 산 쪽 최소가 s_8(0.0108). 기준선 0.01 은 이 두 값 사이의 틈에 있지만 s_8 이 기준에 아슬아슬하게 붙어 있습니다.\n기준을 0.001, 0.01, 0.05 로 바꾸면 죽은 센서가 3, 3, 4 개로 s_8 은 0.05 에서만 죽은 쪽입니다. 기준에 민감한 센서가 있다는 신호입니다.\ne2[alive.index].corrwith(e2[\"time_cycles\"]): DataFrame -> Series(센서 이름 -> 상관). s_2 0.99, s_15 0.98 은 시간 따라 올라가고 s_8 은 0.22 로 그렇지 않습니다.",
+   "pitfall": "죽은 센서를 stds == 0 으로 거르는 실수: 오류 없이 s_1, s_3 두 개만 걸리고 s_6(표준편차 0.000471)은 살아 있는 센서로 남습니다. 원본 16단원에서도 7개 중 6개만 걸렸습니다. 반대로 기준을 너무 높게(0.05) 잡으면 변하는 센서 s_8(0.0108)까지 죽은 센서로 분류됩니다. 표준편차 0.01 은 센서 눈금이 다르면 같은 무게가 아닙니다. 값이 아주 작은 센서가 섞였다면 기준을 0.001, 0.05 로 바꿔 개수가 달라지는지 확인합니다."
+  },
+  {
+   "id": "16-2",
+   "type": "compose",
+   "title": "격자에 올려 채우고 채운 칸을 참값과 채점하기",
+   "concepts": [
+    "asfreq",
+    "index.difference",
+    "interpolate",
+    "ffill",
+    "bool DataFrame 마스크",
+    "(a < b).sum().sum()",
+    "idxmax"
+   ],
+   "situation": "센서 두 개(s_4, s_11)를 1시간마다 적은 완전한 표 truth(10줄)에서, 03시·04시 줄을 지우고 06시 s_11 칸 하나를 비운 표 miss 를 만들었습니다. 격자(asfreq)에 올려 빈 칸을 세고, interpolate 와 ffill 로 채운 뒤 truth 와 비교해 채운 칸만 채점합니다. 빈 칸 1개가 아니라 줄 2개가 더 있었다는 것, 어느 방법이 더 가까웠는지 확인합니다.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nidx = pd.date_range(\"2025-03-01 00:00\", periods=10, freq=\"h\")\ntruth = pd.DataFrame({\n    \"s_4\": [1400.0, 1404.0, 1410.0, 1409.0, 1418.0, 1415.0, 1423.0, 1428.0, 1427.0, 1435.0],\n    \"s_11\": [47.1, 47.2, 47.2, 47.5, 47.4, 47.7, 47.9, 47.8, 48.1, 48.3],\n}, index=idx)\nmiss = truth.drop(idx[[3, 4]]).copy()\nmiss.loc[idx[6], \"s_11\"] = np.nan\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) miss 의 빈 칸 총 개수, grid = miss.sort_index().asfreq(\"1h\") 의 shape, grid 의 빈 칸 총 개수를 한 줄에 출력\n# 2) 통째로 없던 시각(grid.index.difference(miss.index))을 HH:MM 글자 list 로 출력\n# 3) clean = grid.interpolate(), filled = grid.isna() 로 채운 칸 수(filled.sum().sum())를 출력\n# 4) err_i = (clean - truth).abs()[filled] (보간 오차), err_f = (grid.ffill() - truth).abs()[filled] (앞 값 복사 오차) 를 만들고, 보간이 더 가까운 칸 수와 앞 값이 더 가까운 칸 수를 한 줄에 출력 ((err_i < err_f).sum().sum() 등)\n# 5) err_i 의 열별 평균 오차와 err_f 의 열별 평균 오차를 소수 둘째 자리 dict 로 한 줄씩 출력\n# 6) 보간이 가장 크게 틀린 칸: err_i.max().idxmax() 로 센서 이름, err_i[센서].idxmax() 로 시각(HH:MM 글자), 그 오차(소수 둘째 자리)를 한 줄에 출력\n\n",
+   "expected_output": "1 (10, 2) 5\n['03:00', '04:00']\n5\n4 1\n{'s_4': 3.67, 's_11': 0.14}\n{'s_4': 4.5, 's_11': 0.23}\ns_4 04:00 4.67\n",
+   "hints": [
+    "쓸 도구: sort_index, asfreq(\"1h\"), isna().sum().sum(), index.difference, strftime, interpolate, ffill, abs, 불리언 DataFrame 으로 거르기, sum().sum(), idxmax.",
+    "격자에 올리면 없던 줄(03, 04시)이 NaN 줄로 생겨 빈 칸이 늘어납니다. (clean - truth).abs()[filled] 는 filled 가 True 인 칸만 오차를 남기고 나머지는 NaN 으로 만든 DataFrame 입니다. 비교 (err_i < err_f) 는 NaN 칸이 False 라서 채운 칸만 세어집니다. sum().sum() 은 열별 합의 합(스칼라)입니다. err_i.max() 는 열별 최댓값 Series 이고 거기에 idxmax() 를 하면 센서 이름입니다.",
+    "print(int(miss.isna().sum().sum()), end=\" \")\ngrid = miss.sort_index().asfreq(\"1h\")\nprint(grid.shape, int(grid.isna().sum().sum()))\nprint(grid.index.difference(miss.index).strftime(\"%H:%M\").tolist())\nclean = grid.interpolate()\nfilled = grid.isna()\nprint(int(filled.sum().sum()))\nerr_i = (clean - truth).abs()[filled]\nerr_f = (grid.ffill() - truth).abs()[filled]\nprint(int((err_i < err_f).sum().sum()), int((err_f < err_i).sum().sum()))\nprint(err_i.mean().round(2).to_dict())\nprint(err_f.mean().round(2).to_dict())\ncol = err_i.max().idxmax()\nprint(col, err_i[col].idxmax().strftime(\"%H:%M\"), round(err_i[col].max(), 2))"
+   ],
+   "solution_code": "print(int(miss.isna().sum().sum()), end=\" \")\ngrid = miss.sort_index().asfreq(\"1h\")\nprint(grid.shape, int(grid.isna().sum().sum()))\nprint(grid.index.difference(miss.index).strftime(\"%H:%M\").tolist())\nclean = grid.interpolate()\nfilled = grid.isna()\nprint(int(filled.sum().sum()))\nerr_i = (clean - truth).abs()[filled]\nerr_f = (grid.ffill() - truth).abs()[filled]\nprint(int((err_i < err_f).sum().sum()), int((err_f < err_i).sum().sum()))\nprint(err_i.mean().round(2).to_dict())\nprint(err_f.mean().round(2).to_dict())\ncol = err_i.max().idxmax()\nprint(col, err_i[col].idxmax().strftime(\"%H:%M\"), round(err_i[col].max(), 2))\n",
+   "explanation": "miss.isna().sum().sum(): DataFrame -> Series(열별) -> 스칼라 1. 칸이 빈 곳은 06시 s_11 하나뿐입니다.\nmiss.sort_index().asfreq(\"1h\"): DataFrame(8, 2) -> DataFrame(10, 2). 없던 03, 04시 줄이 NaN 으로 생기고 빈 칸은 1 + 2 x 2 = 5개입니다. grid.index.difference(miss.index) 가 통째로 없던 시각 ['03:00', '04:00'] 를 돌려줍니다.\n(clean - truth).abs()[filled]: DataFrame -> DataFrame(같은 모양). 채운 5칸만 값이 있고 나머지는 NaN 이라 mean() 이 채운 칸만의 평균 오차가 됩니다.\n(err_i < err_f).sum().sum(): bool DataFrame -> Series(열별) -> 스칼라 4. 채운 5칸 중 보간이 4칸에서 더 가까웠고, 앞 값 복사는 1칸(03시 s_4)에서 더 가까웠습니다. 앞뒤 직선이 항상 정답은 아닙니다.\n열별 평균 오차는 보간 s_4 3.67, s_11 0.14, 앞 값 s_4 4.5, s_11 0.23 입니다.\nerr_i.max().idxmax(): Series -> 스칼라(센서 이름 s_4). err_i[\"s_4\"].idxmax() 는 Timestamp 이고 04시, 오차 4.67 입니다. truth 가 1418 로 튄 칸이라 앞뒤(1410, 1415)만 보는 채우기는 이 튐을 알 수 없습니다.",
+   "pitfall": "채운 값을 참값처럼 쓰는 실수와 결측을 칸 안의 빈 칸으로만 세는 실수: miss.isna().sum().sum() 은 1 인데 격자에 올리면 5칸입니다(줄이 통째로 없던 것까지). 채운 뒤에는 오차가 사라진 것처럼 보이지만 04시 s_4 는 보간값 1413.33 대 참값 1418 로 4.67 틀립니다. 이 문제에서 앞 값 복사가 더 가까운 칸도 1개 있었습니다(표본 5칸이라 어느 방법이 낫다고 결론 내릴 수 없고, 원본 16단원은 79칸 중 보간 49칸). 채우기 순서는 정렬 -> 격자 -> 채우기이고, 이 데이터는 정렬돼 있어서 우연히 순서와 무관합니다."
+  },
+  {
+   "id": "16-3",
+   "type": "fix",
+   "title": "이동 밴드에 지금 값을 넣어 이상을 놓치는 코드 고치기",
+   "concepts": [
+    "rolling mean/std",
+    "shift(1)",
+    "밴드 = 평균 + 2 표준편차",
+    "자기 자신을 기준에 넣는 문제",
+    "불리언 Series"
+   ],
+   "situation": "센서 s_11 16개 값입니다. 평소는 10 근처인데 위치 9 에서 12.5, 위치 14 에서 13.0 으로 튑니다. 창 5 이동평균 + 2 x 이동표준편차를 밴드로 삼아 밴드를 넘는 값을 이상으로 세는데, 아래 코드는 지금 값까지 창에 넣어 밴드를 만듭니다. 튄 값이 자기 기준을 끌어올려서 하나도 못 잡습니다. 직전 5개로만 만든 밴드로 고치세요.",
+   "setup_code": "import pandas as pd\n\ns = pd.Series([10.0, 10.2, 9.9, 10.1, 10.0, 10.2, 9.8, 10.1, 10.0, 12.5, 10.1, 9.9, 10.0, 10.2, 13.0, 10.0])\nma = s.rolling(5).mean()\nsd = s.rolling(5).std()\n",
+   "starter_code": "# 아래 코드는 틀린 곳이 있습니다. 오류 없이 돌지만 결과가 틀립니다. 고쳐서 print 가 아래 결과가 나오게 하세요:\n# 1) \"지금 값 포함:\" 지금 값까지 창에 넣은 밴드(ma + 2 * sd)를 넘은 값의 개수\n# 2) \"직전 5개만:\" 직전 5개로 만든 밴드(ma.shift(1) + 2 * sd.shift(1))를 넘은 값의 개수와 그 위치 list\n\nover = s > ma + 2 * sd\nprint(\"지금 값 포함:\", int(over.sum()))\nprint(\"직전 5개만:\", int(over.sum()), s[over].index.tolist())\n",
+   "expected_output": "지금 값 포함: 0\n직전 5개만: 2 [9, 14]\n",
+   "hints": [
+    "밴드를 한 칸 밀기: ma.shift(1), sd.shift(1).",
+    "shift(1) 은 한 줄 아래로 밀어서 지금 줄에 직전 줄의 값을 가져옵니다. ma.shift(1) + 2 * sd.shift(1) 은 지금 값 직전까지 5개로 만든 밴드입니다. 비교는 s > (밴드) 그대로이고 결과는 bool Series 입니다. 첫 줄(지금 값 포함)은 그대로 두고 둘째 줄만 새 밴드로 바꾸세요.",
+    "over = s > ma + 2 * sd\nprint(\"지금 값 포함:\", int(over.sum()))\nover_prev = s > ma.shift(1) + 2 * sd.shift(1)\nprint(\"직전 5개만:\", int(over_prev.sum()), s[over_prev].index.tolist())"
+   ],
+   "solution_code": "over = s > ma + 2 * sd\nprint(\"지금 값 포함:\", int(over.sum()))\nover_prev = s > ma.shift(1) + 2 * sd.shift(1)\nprint(\"직전 5개만:\", int(over_prev.sum()), s[over_prev].index.tolist())\n",
+   "explanation": "s.rolling(5).mean(), s.rolling(5).std(): Series -> Series(앞 4개 NaN). 위치 i 의 값은 i 를 포함한 5개로 계산됩니다.\ns > ma + 2 * sd: Series, Series -> bool Series. 위치 9 의 12.5 는 자기가 들어간 평균과 표준편차로 만든 밴드와 비교됩니다. 튄 값이 평균을 끌어올리고 표준편차를 키워 밴드가 따라 올라갑니다. 창 5 이면 한 값이 자기 창에서 낼 수 있는 z 값의 최댓값이 (5 - 1)/sqrt(5) = 1.789 라서 아무리 크게 튀어도 2 를 못 넘습니다. 그래서 0개입니다.\nma.shift(1): Series -> Series(한 칸 아래로 밀림). 지금 위치의 밴드가 직전 5개로 만든 것이 됩니다.\ns > ma.shift(1) + 2 * sd.shift(1): bool Series. 위치 9(12.5)와 14(13.0) 두 곳이 걸립니다. s[over_prev].index.tolist() 는 위치 list [9, 14] 입니다.",
+   "pitfall": "이동 밴드를 ma + 2 * sd 로 만들어 지금 값과 비교하는 실수: 오류 없이 이상 0개가 나와서 \"문제 없음\"으로 읽힙니다. 창 5 에서는 수학적으로 지금 값 포함 z 가 1.789 를 못 넘어서, 값이 1000 으로 튀어도 0개입니다. 원본 16단원은 같은 8곳이 직전 20개 기준에서는 15곳이었습니다. 기준을 어떻게 만들었는지(창, 배수, 지금 값 포함 여부)를 같이 적습니다. 또 shift(1) 한 밴드는 맨 앞 5줄이 NaN 이라 비교가 False 가 됩니다."
+  },
+  {
+   "id": "16-4",
+   "type": "steps",
+   "title": "표준화로 센서 합의 세고 앞 절반 이상 확인하기",
+   "concepts": [
+    "Z-score",
+    "abs() > 2",
+    "sum(axis=0/1)",
+    "flag >= 2",
+    "iloc[:half]",
+    "any(axis=1)",
+    "bool DataFrame"
+   ],
+   "situation": "엔진 2 의 센서 3개(s_2, s_4, s_7) 20사이클입니다. 단위가 다르니 열마다 평균을 빼고 표준편차로 나눈 z 를 만들고 |z| > 2 인 칸을 이상으로 셉니다. 사이클마다 이상 센서 몇 개가 겹쳤는지(axis=1)와 센서마다 몇 번인지(axis=0)를 구별하고, 앞 절반의 이상이 정말 고장 신호인지 사이클 번호를 꺼내 봅니다.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nrng = np.random.default_rng(2)\ne2 = pd.DataFrame({\n    \"time_cycles\": range(1, 21),\n    \"s_2\": np.r_[rng.normal(642, 0.2, 15), [642.8, 643.2, 643.6, 644.0, 644.4]],\n    \"s_4\": np.r_[rng.normal(1400, 2, 15), [1404, 1408, 1412, 1416, 1420]],\n    \"s_7\": np.r_[[556.0], rng.normal(553.5, 0.1, 14), [553.2, 553.0, 552.8, 552.6, 552.4]],\n})\ncore = [\"s_2\", \"s_4\", \"s_7\"]\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 1) z = (e2[core] - e2[core].mean()) / e2[core].std() 의 타입 이름과 shape 를 한 줄에 출력\n# 2) ef = z.abs() > 2 (bool 표)에서 True 의 총 개수를 출력 (sum().sum())\n# 3) flag = ef.sum(axis=1) 의 타입 이름과 길이를 한 줄에, ef.sum(axis=0) 을 dict 로 다음 줄에 출력\n# 4) 2개 이상 센서가 겹친 사이클 번호 list (e2.loc[flag >= 2, \"time_cycles\"])를 출력\n# 5) half = len(e2) // 2 로 앞 절반(ef.iloc[:half])과 뒤 절반(ef.iloc[half:])의 True 개수를 한 줄에 출력\n# 6) 앞 절반에서 한 센서라도 넘은(early = ef.iloc[:half].any(axis=1)) 줄의 time_cycles list (early[early].index 로 줄 라벨을 꺼내 e2.loc 에 넣기) 와, 기준을 3으로 올렸을 때(z.abs() > 3) True 개수를 한 줄에 출력\n\n",
+   "expected_output": "DataFrame (20, 3)\n5\nSeries 20\n{'s_2': 2, 's_4': 2, 's_7': 1}\n[19, 20]\n1 4\n[1] 1\n",
+   "hints": [
+    "쓸 도구: 표 - 열별 평균 / 열별 표준편차, abs(), 비교로 bool 표 만들기, sum(axis=...), flag >= 2, iloc[:half], any(axis=1), len(df) // 2.",
+    "sum(axis=1) 은 줄(사이클)마다 True 개수(Series 길이 20), sum(axis=0) 은 열(센서)마다 개수(Series 길이 3)입니다. ef.iloc[:half] 는 앞 half 줄. ef.iloc[:half].any(axis=1) 은 한 센서라도 True 인 줄을 가리키는 bool Series 이고 그걸 e2.loc[..., \"time_cycles\"] 에 넣으면 사이클 번호가 나옵니다.",
+    "z = (e2[core] - e2[core].mean()) / e2[core].std()\nprint(type(z).__name__, z.shape)\nef = z.abs() > 2\nprint(int(ef.sum().sum()))\nflag = ef.sum(axis=1)\nprint(type(flag).__name__, len(flag))\nprint(ef.sum(axis=0).to_dict())\nprint(e2.loc[flag >= 2, \"time_cycles\"].tolist())\nhalf = len(e2) // 2\nprint(int(ef.iloc[:half].sum().sum()), int(ef.iloc[half:].sum().sum()))\nearly = ef.iloc[:half].any(axis=1)\nrows = early[early].index\nprint(e2.loc[rows, \"time_cycles\"].tolist(), int((z.abs() > 3).sum().sum()))"
+   ],
+   "solution_code": "z = (e2[core] - e2[core].mean()) / e2[core].std()\nprint(type(z).__name__, z.shape)\nef = z.abs() > 2\nprint(int(ef.sum().sum()))\nflag = ef.sum(axis=1)\nprint(type(flag).__name__, len(flag))\nprint(ef.sum(axis=0).to_dict())\nprint(e2.loc[flag >= 2, \"time_cycles\"].tolist())\nhalf = len(e2) // 2\nprint(int(ef.iloc[:half].sum().sum()), int(ef.iloc[half:].sum().sum()))\nearly = ef.iloc[:half].any(axis=1)\nrows = early[early].index\nprint(e2.loc[rows, \"time_cycles\"].tolist(), int((z.abs() > 3).sum().sum()))\n",
+   "explanation": "(e2[core] - e2[core].mean()) / e2[core].std(): DataFrame -> DataFrame(20, 3). 열마다 평균 0, 표준편차 1 로 맞춘 z-score 입니다.\nz.abs() > 2: DataFrame -> bool DataFrame(20, 3). .sum().sum() 은 열별 합(Series) -> 합(스칼라)으로 이상 칸 5개입니다.\nef.sum(axis=1): bool DataFrame -> Series(길이 20, 사이클마다 이상 센서 개수). ef.sum(axis=0): Series(길이 3, 센서마다 이상 횟수) {'s_2': 2, 's_4': 2, 's_7': 1}. axis 한 글자로 질문이 바뀝니다.\ne2.loc[flag >= 2, \"time_cycles\"]: bool Series 로 거른 사이클 번호 Series -> list [19, 20]. 두 센서가 겹친 것은 마지막 두 사이클뿐입니다.\nef.iloc[:half].sum().sum() 은 1, ef.iloc[half:].sum().sum() 은 4. 앞 절반 1건은 사이클 1 의 s_7(z = 3.65)입니다. 고장 신호가 아니라 갓 나온 엔진이 전체 평균에서 먼 것이고, 전체 평균을 기준으로 잡아서 생겼습니다.\nz.abs() > 3 이면 True 가 1개뿐인데 그 하나가 앞 절반의 가짜(사이클 1)입니다. 기준을 3 으로 올리면 뒤 절반의 진짜 열화 신호가 모두 사라집니다.",
+   "pitfall": "앞 절반의 이상을 \"정상 구간에서도 이상이 났다\"고 읽거나, 기준을 3 으로 올려 가짜만 남기는 실수: 이 데이터에서 |z| > 3 은 사이클 1 의 s_7 하나뿐이고 사이클 19, 20 의 이상은 사라집니다. 오류 없이 \"이상 1건\"이라는 그럴듯한 답이 나옵니다. axis 를 헷갈리는 것도 오류 없이 틀립니다. 같은 sum 이어도 axis=1 은 길이 20, axis=0 은 길이 3 입니다. 결과 길이를 찍어 어느 쪽인지 확인합니다. 정상 구간 기준 z 는 17단원 주제이고 이 문제의 z 는 전체 20사이클 평균 기준입니다."
+  },
+  {
+   "id": "16-5",
+   "type": "compose",
+   "title": "엔진 스캔 함수 만들어 엔진 3대 한 표로 모으기",
+   "concepts": [
+    "def / return dict",
+    "엔진별 z-score",
+    "sum(axis=1)",
+    "처음 겹친 사이클 min",
+    "DataFrame(list of dict)",
+    "전체 표 z 와 비교"
+   ],
+   "situation": "엔진 3대(길이 16, 20, 18)를 이어 붙인 표 df 입니다(열: unit_nr, time_cycles, s_2, s_4, s_7). 엔진마다 z-score 를 따로 구하는 함수 scan_engine(table, unit) 을 만드세요. 엔진 한 대를 꺼내 z 를 구하고 |z| > 2 인 칸을 센 뒤 '길이, 이상 칸 수, 처음 2개 이상 센서가 겹친 사이클, 남은 사이클(길이 - 처음 겹친 사이클)'을 dict 로 돌려줍니다. 엔진 3대를 DataFrame 한 표로 모으고, 표 전체에 z 를 한 번에 구했을 때와 어떻게 달라지는지 비교합니다.",
+   "setup_code": "import numpy as np\nimport pandas as pd\n\nrng = np.random.default_rng(2)\nrows = []\nfor u, n in [(1, 16), (2, 20), (3, 18)]:\n    t = np.arange(1, n + 1)\n    k = np.maximum(0, t - (n - 6))\n    rows.append(pd.DataFrame({\n        \"unit_nr\": u, \"time_cycles\": t,\n        \"s_2\": 642 + rng.normal(0, 0.15, n) + 0.6 * k,\n        \"s_4\": 1400 + rng.normal(0, 1.5, n) + 5 * k,\n        \"s_7\": 553.5 + rng.normal(0, 0.08, n) - 0.25 * k,\n    }))\ndf = pd.concat(rows, ignore_index=True)\ncore = [\"s_2\", \"s_4\", \"s_7\"]\n",
+   "starter_code": "# 한 번에 한 줄씩 코드로 옮기세요. 한 줄 한 줄 = print 한 줄(표는 통째로 찍지 않습니다).\n# 값은 print(값) 그대로 출력합니다(\"1)\" 같은 번호는 찍지 않음).\n# 0) scan_engine(table, unit) 함수를 만든다: 엔진 한 대 e 를 꺼내 reset_index 하고, 그 엔진 안에서 z-score(열마다 평균·표준편차) -> |z| > 2 bool 표 hits -> hits.sum(axis=1) 로 사이클마다 이상 센서 수 count 를 구해\n#    {\"엔진\": unit, \"길이\": len(e), \"이상 칸\": 이상 칸 총 수, \"처음 겹침\": count >= 2 인 첫 사이클, \"RUL\": 길이 - 처음 겹침} dict 를 return (정수로)\n# 1) scan_engine(df, 1) 의 타입 이름과 내용을 한 줄에 출력\n# 2) 엔진 번호 sorted(df[\"unit_nr\"].unique()) 마다 돌려 pd.DataFrame(list of dict) 한 표 summary 를 만들고 shape 와 열 이름 list 를 한 줄에 출력\n# 3) summary.values.tolist() 를 출력\n# 4) 처음 겹친 사이클이 수명의 몇 %인지 (summary[\"처음 겹침\"] / summary[\"길이\"] * 100, 소수 첫째 자리) list 로 출력\n# 5) 엔진을 안 끊고 표 전체에 z-score 를 한 번에 구했을 때의 이상 칸 총 수와 엔진별 이상 칸 합(summary[\"이상 칸\"].sum())을 한 줄에 출력\n# 6) 표 전체 z 기준으로 엔진마다 처음 2개 이상 겹친 사이클을 {엔진: 사이클} dict 로 출력 (df.loc[cnt >= 2].groupby(\"unit_nr\")[\"time_cycles\"].min().to_dict())\n\n",
+   "expected_output": "dict {'엔진': 1, '길이': 16, '이상 칸': 3, '처음 겹침': 16, 'RUL': 0}\n(3, 5) ['엔진', '길이', '이상 칸', '처음 겹침', 'RUL']\n[[1, 16, 3, 16, 0], [2, 20, 5, 19, 1], [3, 18, 5, 17, 1]]\n[100.0, 95.0, 94.4]\n14 13\n{1: 15, 2: 20, 3: 17}\n",
+   "hints": [
+    "쓸 도구: def, 불리언 필터 + reset_index, mean(), std(), abs() > 2, sum(axis=1), min(), len, pd.DataFrame(list), values.tolist, groupby().min().",
+    "함수 안에서 e = table[table[\"unit_nr\"] == unit].reset_index(drop=True), hits = ((e[core] - e[core].mean()) / e[core].std()).abs() > 2, count = hits.sum(axis=1), first2 = int(e.loc[count >= 2, \"time_cycles\"].min()) 를 차례로 만들고 return 합니다. 표 전체 z 는 같은 식을 df 에 한 번에 적용하되 df[core] 로 하면 평균·표준편차가 세 엔진 전체 기준이 됩니다.",
+    "def scan_engine(table, unit):\n    e = table[table[\"unit_nr\"] == unit].reset_index(drop=True)\n    hits = ((e[core] - e[core].mean()) / e[core].std()).abs() > 2\n    count = hits.sum(axis=1)\n    first2 = int(e.loc[count >= 2, \"time_cycles\"].min())\n    return {\"엔진\": unit, \"길이\": len(e), \"이상 칸\": int(hits.sum().sum()), \"처음 겹침\": first2, \"RUL\": len(e) - first2}\n\nr = scan_engine(df, 1)\nprint(type(r).__name__, r)\nsummary = pd.DataFrame([scan_engine(df, u) for u in sorted(df[\"unit_nr\"].unique())])\nprint(summary.shape, summary.columns.tolist())\nprint(summary.values.tolist())\nprint((summary[\"처음 겹침\"] / summary[\"길이\"] * 100).round(1).tolist())\nzall = ((df[core] - df[core].mean()) / df[core].std()).abs() > 2\nprint(int(zall.sum().sum()), int(summary[\"이상 칸\"].sum()))\ncnt = zall.sum(axis=1)\nprint(df.loc[cnt >= 2].groupby(\"unit_nr\")[\"time_cycles\"].min().to_dict())"
+   ],
+   "solution_code": "def scan_engine(table, unit):\n    e = table[table[\"unit_nr\"] == unit].reset_index(drop=True)\n    hits = ((e[core] - e[core].mean()) / e[core].std()).abs() > 2\n    count = hits.sum(axis=1)\n    first2 = int(e.loc[count >= 2, \"time_cycles\"].min())\n    return {\"엔진\": unit, \"길이\": len(e), \"이상 칸\": int(hits.sum().sum()), \"처음 겹침\": first2, \"RUL\": len(e) - first2}\n\nr = scan_engine(df, 1)\nprint(type(r).__name__, r)\nsummary = pd.DataFrame([scan_engine(df, u) for u in sorted(df[\"unit_nr\"].unique())])\nprint(summary.shape, summary.columns.tolist())\nprint(summary.values.tolist())\nprint((summary[\"처음 겹침\"] / summary[\"길이\"] * 100).round(1).tolist())\nzall = ((df[core] - df[core].mean()) / df[core].std()).abs() > 2\nprint(int(zall.sum().sum()), int(summary[\"이상 칸\"].sum()))\ncnt = zall.sum(axis=1)\nprint(df.loc[cnt >= 2].groupby(\"unit_nr\")[\"time_cycles\"].min().to_dict())\n",
+   "explanation": "scan_engine(df, 1): 함수 -> dict. 안에서 df -> DataFrame(그 엔진 줄만) -> bool DataFrame(hits) -> Series(count) -> 스칼라(처음 겹침) 순으로 만들고 return {...} 한 줄을 dict 로 돌려줍니다. 엔진 1 은 {'엔진': 1, '길이': 16, '이상 칸': 3, '처음 겹침': 16, 'RUL': 0}.\npd.DataFrame([dict, dict, dict]): list of dict -> DataFrame(3, 5). dict 한 개가 한 줄, 키가 열 이름입니다. values.tolist() 는 [[1, 16, 3, 16, 0], [2, 20, 5, 19, 1], [3, 18, 5, 17, 1]].\n처음 겹친 사이클이 수명의 몇 %인지: Series 끼리 나눈 Series -> list [100.0, 95.0, 94.4]. 이 값과 RUL 은 엔진의 수명을 이미 안 상태에서 거꾸로 센 것입니다. 수명을 모르는 운전 중에는 구할 수 없습니다.\n표 전체에 한 번에 z 를 구하면 이상 칸이 14개로 엔진별 합 13개와 다릅니다. 평균·표준편차가 세 엔진을 섞은 값이라 엔진마다 기준이 흐려집니다.\n표 전체 기준 처음 겹침 사이클은 {1: 15, 2: 20, 3: 17} 로 엔진 1 은 15(엔진별 16), 엔진 2 는 20(엔진별 19) 이라 서로 어긋납니다.",
+   "pitfall": "함수 안에서 reset_index 를 빼거나 엔진을 안 끊고 표 전체로 z 를 구하는 실수: 오류 없이 값이 나오지만 평균·표준편차가 엔진 섞인 값이라 이상 칸이 14개(끊으면 13개)가 되고, 엔진 1 의 처음 겹침이 15(맞는 값 16), 엔진 2 가 20(맞는 값 19)으로 어긋납니다. 또 처음 2개 이상 겹친 사이클이 없는 엔진이 있으면 .min() 이 NaN 이라 int() 변환에서 오류가 납니다. 이 데이터는 3대 모두 있어서 문제없지만 실데이터에서는 빈 경우를 처리해야 합니다. RUL 은 수명을 알고 구한 값이므로 \"남은 수명을 안다\"는 근거로 쓰지 않습니다."
+  }
+ ]
+}

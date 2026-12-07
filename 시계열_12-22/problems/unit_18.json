@@ -1,0 +1,129 @@
+{
+  "unit": 18,
+  "unit_title": "이상탐지 해석과 IsolationForest",
+  "problems": [
+    {
+      "id": "18-1",
+      "type": "steps",
+      "title": "rms 하나로 Z-score 를 대면 이상을 얼마나 놓치나",
+      "concepts": [
+        "정상 줄로 기준 세우기",
+        "Z-score 열 추가",
+        "abs",
+        "임계값 비교",
+        "boolean 마스크 &, ~"
+      ],
+      "situation": "소리 20줄(정상 16, 이상 4)에서 rms 하나만으로 이상을 잡아 봅니다. 정상 16줄로 기준(평균·표준편차)을 세워 Z-score 열을 만들고, 임계값 3 과 2 에서 맞춤·놓침·헛맞춤을 셉니다. 줄마다 print 로 값과 타입을 확인하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"rms\": [0.048, 0.052, 0.050, 0.047, 0.053, 0.051, 0.049, 0.050, 0.045, 0.054,\n            0.050, 0.052, 0.048, 0.051, 0.049, 0.050, 0.200, 0.180, 0.056, 0.054],\n    \"spectral_centroid\": [1000, 1010, 990, 1005, 995, 1000, 1008, 992, 1002, 998,\n                          1004, 996, 1001, 999, 1003, 997, 1000, 1006, 1050, 1060],\n    \"zero_crossing_rate\": [0.050, 0.052, 0.049, 0.051, 0.050, 0.048, 0.053, 0.050, 0.049, 0.051,\n                           0.050, 0.052, 0.049, 0.050, 0.051, 0.050, 0.051, 0.050, 0.052, 0.051],\n    \"label\": [0] * 16 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. 변수 이름은 자유이고 print(값) 그대로 찍습니다.\n# 1) 라벨이 0 인 줄만 골라 normal 표를 만들고 shape 출력\n# 2) normal 의 rms 평균과 표준편차(pandas std)를 소수 넷째 자리까지 반올림해 한 줄에 출력\n# 3) df 에 부호 있는 Z-score 열 z_rms 를 추가하고, 그 열의 타입 이름 출력\n# 4) 절댓값 열 z_abs 를 만들고, 최댓값을 소수 둘째 자리까지 출력\n# 5) truth = 라벨이 1 인 bool Series 를 만들고, 임계값 3 에서 맞춤·놓침·헛맞춤을 한 줄에 출력 (int 로)\n# 6) 임계값 2 에서 같은 세 숫자를 한 줄에 출력\n",
+      "expected_output": "(16, 4)\n0.0499 0.0023\nSeries\n65.41\n2 2 0\n3 1 1\n",
+      "hints": [
+        "쓸 도구는 df[조건], .mean(), .std(), (열 - 평균) / 표준편차, .abs(), > 임계값, (a & b).sum() 입니다.",
+        "기준은 normal(정상 16줄)의 rms 로 세우고 Z 는 df 전체 rms 에 한 줄로 댑니다. 열 하나를 통째로 계산하면 결과도 Series 입니다. 맞춤 (picked & truth), 놓침 (~picked & truth), 헛맞춤 (picked & ~truth). 조건마다 괄호를 씁니다.",
+        "normal = df[df[LABEL] == 0] / print(normal.shape) / mu = normal[\"rms\"].mean() / sd = normal[\"rms\"].std() / print(round(float(mu), 4), round(float(sd), 4)) / df[\"z_rms\"] = (df[\"rms\"] - mu) / sd / print(type(df[\"z_rms\"]).__name__) / df[\"z_abs\"] = df[\"z_rms\"].abs() / print(round(float(df[\"z_abs\"].max()), 2)) / truth = df[LABEL] == 1 / picked = df[\"z_abs\"] > 3 / print(int((picked & truth).sum()), int((~picked & truth).sum()), int((picked & ~truth).sum())) / picked = df[\"z_abs\"] > 2 / 마지막 print 를 같은 꼴로 반복"
+      ],
+      "solution_code": "normal = df[df[LABEL] == 0]\nprint(normal.shape)\nmu = normal[\"rms\"].mean()\nsd = normal[\"rms\"].std()\nprint(round(float(mu), 4), round(float(sd), 4))\ndf[\"z_rms\"] = (df[\"rms\"] - mu) / sd\nprint(type(df[\"z_rms\"]).__name__)\ndf[\"z_abs\"] = df[\"z_rms\"].abs()\nprint(round(float(df[\"z_abs\"].max()), 2))\ntruth = df[LABEL] == 1\npicked = df[\"z_abs\"] > 3\nprint(int((picked & truth).sum()), int((~picked & truth).sum()), int((picked & ~truth).sum()))\npicked = df[\"z_abs\"] > 2\nprint(int((picked & truth).sum()), int((~picked & truth).sum()), int((picked & ~truth).sum()))\n",
+      "explanation": "df[df[LABEL] == 0]: bool Series 로 줄을 거른 DataFrame (16, 4). 기준 재료는 정상만입니다.\nnormal[\"rms\"].mean() / .std(): Series -> 스칼라 둘. 평균 0.0499, 표준편차 0.0023.\n(df[\"rms\"] - mu) / sd: Series 에서 스칼라를 빼고 나눠 Series (20,). 20줄이 한 줄로 계산되고 df[\"z_rms\"] = ... 로 열이 하나 늘어납니다. 부호가 있어서 평균보다 작으면 음수입니다.\n.abs(): 부호를 떼어 크기만 봅니다. 가장 큰 값은 이상 rms 0.200 의 65.41.\n임계값 3: 이상 4줄 중 rms 가 크게 튄 2줄만 잡습니다(맞춤 2, 놓침 2, 헛맞춤 0). 나머지 2줄(rms 0.056·0.054)은 rms 가 평소와 비슷하고 톤(spectral_centroid)만 높아서 rms 로는 안 보입니다.\n임계값 2: 놓침이 1로 줄지만(0.056 이 Z 2.64 로 잡힘) 정상 한 줄(rms 0.045, Z -2.15, 평균보다 작은 쪽)이 헛경보로 잡힙니다(맞춤 3, 놓침 1, 헛맞춤 1).",
+      "pitfall": "한 특징(rms)만 보면 이상을 놓칩니다. 이 표에서 임계값 3 이면 4줄 중 2줄을 놓치고, 놓친 줄은 rms 대신 톤이 튄 줄입니다. 임계값을 2 로 내리면 놓침은 줄지만 정상 줄에 헛경보가 생깁니다. 어느 쪽이 맞는지는 놓침과 헛경보 중 무엇이 비싼지로 정합니다. 기준선을 이상까지 섞은 전체 20줄로 세우면 표준편차가 커져 Z 가 작아지고 더 놓칩니다."
+    },
+    {
+      "id": "18-2",
+      "type": "fix",
+      "title": "IsolationForest 의 -1/1 과 점수 방향",
+      "concepts": [
+        "IsolationForest",
+        "predict -1/1",
+        "score_samples",
+        "decision_function",
+        "sort_values",
+        "라벨 누수"
+      ],
+      "situation": "소리 20줄에 IsolationForest 를 적용합니다. 모델은 label 없이 학습해야 하고, predict 는 이상을 -1, 정상을 1 로 돌려주며, 점수(score_samples)는 작을수록 이상입니다. 아래 코드는 이 세 가지를 모두 틀렸는데 에러는 나지 않습니다. 고쳐서 판정 열이 decision_function 의 부호와 일치하고, 점수 오름차순 정렬의 첫 줄이 최솟값이 되게 하세요. (이 문제는 잡은 줄 수가 환경에 따라 달라질 수 있어 개수는 출력하지 않습니다.)",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"rms\": [0.048, 0.052, 0.050, 0.047, 0.053, 0.051, 0.049, 0.050, 0.045, 0.054,\n            0.050, 0.052, 0.048, 0.051, 0.049, 0.050, 0.200, 0.180, 0.056, 0.054],\n    \"spectral_centroid\": [1000, 1010, 990, 1005, 995, 1000, 1008, 992, 1002, 998,\n                          1004, 996, 1001, 999, 1003, 997, 1000, 1006, 1050, 1060],\n    \"zero_crossing_rate\": [0.050, 0.052, 0.049, 0.051, 0.050, 0.048, 0.053, 0.050, 0.049, 0.051,\n                           0.050, 0.052, 0.049, 0.050, 0.051, 0.050, 0.051, 0.050, 0.052, 0.051],\n    \"label\": [0] * 16 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\nfrom sklearn.ensemble import IsolationForest\nfrom sklearn.preprocessing import StandardScaler\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: X 의 열 이름, predict 가 돌려주는 값의 종류,\n# 판정 열(1=이상)이 decision_function<0 과 일치하는지, 점수 오름차순 첫 줄이 최솟값인지,\n# contamination 을 바꿔도 점수가 그대로인지, 이상 판정 수가 contamination 이 클수록 늘어나는지\nX = df[FEATURES + [LABEL]]\niso = IsolationForest(contamination=0.2, random_state=42)\niso.fit(X)\npred = iso.predict(X)\ndf[\"pred_anom\"] = (pred == 1).astype(int)\ndf[\"score\"] = iso.score_samples(X)\ndecision = iso.decision_function(X)\n\nprint(X.columns.tolist())\nprint(sorted(set(pred.tolist())))\nprint(bool(((df[\"pred_anom\"] == 1) == (decision < 0)).all()))\nranked = df.sort_values(\"score\", ascending=False)\nprint(bool(ranked.iloc[0][\"score\"] == df[\"score\"].min()))\n\nsmall = IsolationForest(contamination=0.1, random_state=42).fit(X)\nbig = IsolationForest(contamination=0.3, random_state=42).fit(X)\nprint(bool(np.array_equal(small.score_samples(X), df[\"score\"].to_numpy())))\nprint(int((small.predict(X) == -1).sum()) <= int((big.predict(X) == -1).sum()))\n",
+      "expected_output": "['rms', 'spectral_centroid', 'zero_crossing_rate']\n[-1, 1]\nTrue\nTrue\nTrue\nTrue\n",
+      "hints": [
+        "고칠 곳은 X 를 고르는 열 리스트, predict 를 0/1 열로 바꾸는 비교, sort_values 의 방향입니다.",
+        "IsolationForest 는 label 없이 학습하므로 X 에는 FEATURES 만 넣습니다. predict 는 이상이 -1, 정상이 1 이라서 이상 1 / 정상 0 열을 만들려면 (pred == -1) 입니다. 점수는 작을수록 이상이므로 위에 올리려면 오름차순(ascending=True, 기본값)입니다.",
+        "X = df[FEATURES] / df[\"pred_anom\"] = (pred == -1).astype(int) / ranked = df.sort_values(\"score\", ascending=True) 로 세 군데만 바꾸고 나머지는 그대로 둡니다."
+      ],
+      "solution_code": "X = df[FEATURES]\niso = IsolationForest(contamination=0.2, random_state=42)\niso.fit(X)\npred = iso.predict(X)\ndf[\"pred_anom\"] = (pred == -1).astype(int)\ndf[\"score\"] = iso.score_samples(X)\ndecision = iso.decision_function(X)\n\nprint(X.columns.tolist())\nprint(sorted(set(pred.tolist())))\nprint(bool(((df[\"pred_anom\"] == 1) == (decision < 0)).all()))\nranked = df.sort_values(\"score\", ascending=True)\nprint(bool(ranked.iloc[0][\"score\"] == df[\"score\"].min()))\n\nsmall = IsolationForest(contamination=0.1, random_state=42).fit(X)\nbig = IsolationForest(contamination=0.3, random_state=42).fit(X)\nprint(bool(np.array_equal(small.score_samples(X), df[\"score\"].to_numpy())))\nprint(int((small.predict(X) == -1).sum()) <= int((big.predict(X) == -1).sum()))\n",
+      "explanation": "X = df[FEATURES]: label 을 뺀 DataFrame (20, 3). 이상탐지는 정답 없이 학습하고, label 은 채점에만 씁니다.\niso.predict(X): ndarray (20,) 값은 -1 또는 1. sorted(set(...)) 는 [-1, 1]. -1 이 이상입니다. (pred == 1) 로 쓰면 에러 없이 뜻이 뒤집혀 정상을 이상으로 읽습니다.\niso.decision_function(X): ndarray. score_samples 에서 경계(offset_)를 뺀 값이고 0 보다 작으면 이상입니다. 그래서 (decision < 0) 과 (pred == -1) 은 20줄 모두 같습니다.\ndf.sort_values(\"score\"): DataFrame. 기본이 오름차순이라 점수가 가장 작은(가장 이상한) 줄이 위에 옵니다. ascending=False 는 가장 정상인 줄을 올립니다.\ncontamination 을 바꿔도 score_samples 는 그대로입니다. contamination 은 이상으로 자르는 선만 옮기므로 클수록 이상 판정 수가 늘어납니다.",
+      "pitfall": "predict 의 -1/1 을 label(1 이 이상)처럼 읽기: (pred == 1) 로 쓰면 에러 없이 결과가 뒤집힙니다. 이상 20% 를 기대했는데 80% 가 이상으로 나오는 식입니다. 또 score 는 작을수록 이상인데 내림차순으로 정렬하면 점검 1순위에 가장 정상인 줄이 올라옵니다. random_state 를 적지 않으면 나무가 매번 달라져 점수와 순위가 바뀝니다. 그래서 이 문제는 잡은 줄 수 대신 환경에 흔들리지 않는 비교(참/거짓)를 찍습니다."
+    },
+    {
+      "id": "18-3",
+      "type": "compose",
+      "title": "IsolationForest 한 바퀴 조립하기",
+      "concepts": [
+        "IsolationForest",
+        "fit",
+        "predict",
+        "StandardScaler",
+        "pd.crosstab",
+        "새 데이터 predict"
+      ],
+      "situation": "IsolationForest 를 학습부터 새 데이터 예측까지 한 바퀴 조립합니다. X 는 label 을 뺀 피처만, 학습은 fit 한 번, 판정은 predict(-1/1) 를 0/1 열로 바꿔서 쓰고, 새 데이터에는 다시 fit 하지 않고 같은 모델로 predict 만 합니다. 모델이 잡은 개수는 환경에 따라 달라질 수 있으니 타입·모양·값의 종류처럼 변하지 않는 것만 확인합니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"rms\": [0.048, 0.052, 0.050, 0.047, 0.053, 0.051, 0.049, 0.050, 0.045, 0.054,\n            0.050, 0.052, 0.048, 0.051, 0.049, 0.050, 0.200, 0.180, 0.056, 0.054],\n    \"spectral_centroid\": [1000, 1010, 990, 1005, 995, 1000, 1008, 992, 1002, 998,\n                          1004, 996, 1001, 999, 1003, 997, 1000, 1006, 1050, 1060],\n    \"zero_crossing_rate\": [0.050, 0.052, 0.049, 0.051, 0.050, 0.048, 0.053, 0.050, 0.049, 0.051,\n                           0.050, 0.052, 0.049, 0.050, 0.051, 0.050, 0.051, 0.050, 0.052, 0.051],\n    \"label\": [0] * 16 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\nfrom sklearn.ensemble import IsolationForest\nfrom sklearn.preprocessing import StandardScaler\n\nnew = pd.DataFrame({\n    \"rms\": [0.050, 0.210, 0.049, 0.051],\n    \"spectral_centroid\": [1001, 1000, 997, 1003],\n    \"zero_crossing_rate\": [0.050, 0.051, 0.049, 0.050],\n})\n",
+      "starter_code": "# 1) X = df 의 FEATURES (label 제외). X.columns.tolist() 출력\n# 2) IsolationForest(contamination=0.2, random_state=42) 를 X 로 fit 하고, fit 이 돌려주는 것의 타입 이름 출력\n#    (한 줄: type(모델.fit(X)).__name__)\n# 3) pred = predict(X) 의 타입 이름과 shape 출력, 값의 종류를 sorted(set(...)) 로 출력\n# 4) df[\"pred_anom\"] = pred 를 0/1(이상=1)로 바꾼 열. 열의 값이 0 또는 1 뿐인지 bool 로 출력 (isin().all())\n# 5) pd.crosstab(df[LABEL], df[\"pred_anom\"]) 의 타입 이름과 shape 출력\n# 6) StandardScaler().fit_transform(X) 의 타입 이름과 shape, 열 평균이 모두 0 에 가까운지(np.allclose) 출력\n# 7) 새 데이터 new 를 다시 fit 하지 않고 predict 한 결과의 shape 와, (예측 == -1) 이 decision_function < 0 과 같은지 bool 출력\n",
+      "expected_output": "['rms', 'spectral_centroid', 'zero_crossing_rate']\nIsolationForest\nndarray (20,)\n[-1, 1]\nTrue\nDataFrame (2, 2)\nndarray (20, 3) True\n(4,) True\n",
+      "hints": [
+        "쓸 도구는 IsolationForest(...).fit(X), .predict, (pred == -1).astype(int), pd.crosstab, StandardScaler().fit_transform, new 에 predict 만 하기입니다.",
+        "fit 은 모델 자신을 돌려줍니다. predict 는 ndarray 이고 -1/1 이라 0/1 열로 바꾸려면 (pred == -1).astype(int) 입니다. crosstab 은 정답 대 판정 DataFrame 이고, StandardScaler 의 fit_transform 은 DataFrame 이 아니라 ndarray (n, 3) 을 돌려줍니다. 새 데이터에는 학습할 때와 같은 열 이름(FEATURES)이 있어야 하고 fit 은 다시 하지 않습니다.",
+        "X = df[FEATURES] / iso = IsolationForest(contamination=0.2, random_state=42) / print(type(iso.fit(X)).__name__) / pred = iso.predict(X) / print(type(pred).__name__, pred.shape) / print(sorted(set(pred.tolist()))) / df[\"pred_anom\"] = (pred == -1).astype(int) / print(bool(df[\"pred_anom\"].isin([0, 1]).all())) / table = pd.crosstab(df[LABEL], df[\"pred_anom\"]) / print(type(table).__name__, table.shape) / X_scaled = StandardScaler().fit_transform(X) / print(type(X_scaled).__name__, X_scaled.shape, bool(np.allclose(X_scaled.mean(axis=0), 0))) / pred_new = iso.predict(new) / print(pred_new.shape, bool(((pred_new == -1) == (iso.decision_function(new) < 0)).all()))"
+      ],
+      "solution_code": "X = df[FEATURES]\nprint(X.columns.tolist())\n\niso = IsolationForest(contamination=0.2, random_state=42)\nprint(type(iso.fit(X)).__name__)\n\npred = iso.predict(X)\nprint(type(pred).__name__, pred.shape)\nprint(sorted(set(pred.tolist())))\n\ndf[\"pred_anom\"] = (pred == -1).astype(int)\nprint(bool(df[\"pred_anom\"].isin([0, 1]).all()))\n\ntable = pd.crosstab(df[LABEL], df[\"pred_anom\"])\nprint(type(table).__name__, table.shape)\n\nX_scaled = StandardScaler().fit_transform(X)\nprint(type(X_scaled).__name__, X_scaled.shape, bool(np.allclose(X_scaled.mean(axis=0), 0)))\n\npred_new = iso.predict(new)\nprint(pred_new.shape, bool(((pred_new == -1) == (iso.decision_function(new) < 0)).all()))\n",
+      "explanation": "df[FEATURES]: DataFrame (20, 3), label 없음.\niso.fit(X): 모델 자신(IsolationForest)을 돌려줍니다. 학습 결과는 모델 안에 쌓입니다.\niso.predict(X): ndarray (20,) 이고 값은 -1 과 1 뿐. -1 이 이상.\n(pred == -1).astype(int): ndarray(bool) -> ndarray(0/1) 이고 열로 대입합니다. 이상 1, 정상 0 으로 label 과 같은 뜻이 됩니다.\npd.crosstab(df[LABEL], df[\"pred_anom\"]): DataFrame (2, 2). 행이 정답, 열이 판정. 몇 칸에 몇 개가 들어가는지는 환경에 따라 달라질 수 있습니다.\nStandardScaler().fit_transform(X): ndarray (20, 3). 열마다 평균 0, 표준편차 1 로 맞춥니다. DataFrame 으로 쓰려면 pd.DataFrame(X_scaled, columns=FEATURES) 로 다시 감쌉니다.\niso.predict(new): 다시 fit 하지 않고 기존 모델로 예측해 ndarray (4,). decision_function(new) < 0 이 pred == -1 과 같다는 것은 점수와 판정이 한 몸이라는 뜻입니다.",
+      "pitfall": "새 데이터에 iso.fit(new) 를 다시 부르는 조립: 에러 없이 돌지만 기존 학습이 지워지고 new 4줄로만 학습한 모델이 됩니다. 새 데이터에는 predict 만 합니다. X 에 label 을 넣고 학습하면 label 열 없는 현장 데이터에서 ValueError: The feature names should match 가 납니다. 스케일링은 이 데이터에서 IsolationForest 결과를 거의 바꾸지 않으니 '스케일링해야 좋아진다'고 외우지 않습니다."
+    },
+    {
+      "id": "18-4",
+      "type": "steps",
+      "title": "세 특징을 OR 로 합치고 어느 특징이 튀었나 읽기",
+      "concepts": [
+        "OR 누적",
+        "np.abs",
+        "idxmax(axis=1)",
+        "map",
+        "열 추가",
+        "boolean 마스크"
+      ],
+      "situation": "rms 하나로는 이상을 놓친 18-1 의 소리 20줄에 세 특징(rms·톤·영교차율)을 모두 대 봅니다. 특징마다 정상 줄로 기준을 세워 Z 열을 만들고, 어느 하나라도 |Z| 가 3 을 넘으면 이상으로 보는 OR 누적판을 만듭니다. 마지막으로 이상 줄마다 어느 특징이 가장 크게 벗어났는지 한글 이름으로 읽습니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"rms\": [0.048, 0.052, 0.050, 0.047, 0.053, 0.051, 0.049, 0.050, 0.045, 0.054,\n            0.050, 0.052, 0.048, 0.051, 0.049, 0.050, 0.200, 0.180, 0.056, 0.054],\n    \"spectral_centroid\": [1000, 1010, 990, 1005, 995, 1000, 1008, 992, 1002, 998,\n                          1004, 996, 1001, 999, 1003, 997, 1000, 1006, 1050, 1060],\n    \"zero_crossing_rate\": [0.050, 0.052, 0.049, 0.051, 0.050, 0.048, 0.053, 0.050, 0.049, 0.051,\n                           0.050, 0.052, 0.049, 0.050, 0.051, 0.050, 0.051, 0.050, 0.052, 0.051],\n    \"label\": [0] * 16 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\nNAMES = {\"z_rms\": \"소리 크기\", \"z_spectral_centroid\": \"톤\", \"z_zero_crossing_rate\": \"영교차율\"}\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. NAMES 는 Z 열 이름 -> 한글 이름 dict 로 이미 있습니다.\n# 1) normal = 라벨 0 인 줄. 빈 누적판 is_any = pd.Series(False, index=df.index) 를 만들고 타입 이름 출력\n# 2) FEATURES 를 돌며 특징마다 정상 기준 Z 를 df[\"z_\" + 특징] 열로 추가하고 is_any 에 OR 로 누적 (|Z| > 3).\n#    돈 뒤 df 의 열 이름을 list 로 출력\n# 3) is_any 의 True 개수를 int 로 출력\n# 4) truth = 라벨 1 인 bool Series. 맞춤·놓침·헛맞춤을 한 줄에 출력\n# 5) 이상으로 잡힌 줄만 골라 Z 열 세 개의 절댓값에서 가장 큰 열 이름(idxmax(axis=1))의 list 출력\n# 6) 5)의 결과를 NAMES 로 map 해 한글 이름 list 로 출력\n",
+      "expected_output": "Series\n['rms', 'spectral_centroid', 'zero_crossing_rate', 'label', 'z_rms', 'z_spectral_centroid', 'z_zero_crossing_rate']\n4\n4 0 0\n['z_rms', 'z_rms', 'z_spectral_centroid', 'z_spectral_centroid']\n['소리 크기', '소리 크기', '톤', '톤']\n",
+      "hints": [
+        "쓸 도구는 pd.Series(False, index=...), for 문 안의 Z 열 추가, is_any | (np.abs(z) > 3), df.loc[mask, 열 리스트].abs().idxmax(axis=1), .map(dict) 입니다.",
+        "누적은 is_any = is_any | (조건) 으로 합니다(= 로 덮어쓰지 않음). 기준(mu, sd)은 특징마다 normal[f] 로 따로 구합니다. idxmax(axis=1) 은 줄마다 가장 큰 값이 있는 열 이름(문자열)을 돌려주는 Series 이고, .map(NAMES) 는 그 이름을 한글로 바꿉니다.",
+        "normal = df[df[LABEL] == 0] / is_any = pd.Series(False, index=df.index) / print(type(is_any).__name__) / z_cols = [] / for f in FEATURES: z = (df[f] - normal[f].mean()) / normal[f].std(); df[\"z_\" + f] = z; z_cols.append(\"z_\" + f); is_any = is_any | (np.abs(z) > 3) / print(df.columns.tolist()) / print(int(is_any.sum())) / truth = df[LABEL] == 1 / print(int((is_any & truth).sum()), int((~is_any & truth).sum()), int((is_any & ~truth).sum())) / worst = df.loc[is_any, z_cols].abs().idxmax(axis=1) / print(worst.tolist()) / print(worst.map(NAMES).tolist())"
+      ],
+      "solution_code": "normal = df[df[LABEL] == 0]\nis_any = pd.Series(False, index=df.index)\nprint(type(is_any).__name__)\n\nz_cols = []\nfor f in FEATURES:\n    z = (df[f] - normal[f].mean()) / normal[f].std()\n    df[\"z_\" + f] = z\n    z_cols.append(\"z_\" + f)\n    is_any = is_any | (np.abs(z) > 3)\nprint(df.columns.tolist())\n\nprint(int(is_any.sum()))\ntruth = df[LABEL] == 1\nprint(int((is_any & truth).sum()), int((~is_any & truth).sum()), int((is_any & ~truth).sum()))\n\nworst = df.loc[is_any, z_cols].abs().idxmax(axis=1)\nprint(worst.tolist())\nprint(worst.map(NAMES).tolist())\n",
+      "explanation": "pd.Series(False, index=df.index): 20줄 전부 False 인 bool Series. OR 로 쌓을 빈 누적판입니다.\nfor 문 안: 특징마다 (df[f] - 정상 평균) / 정상 표준편차 가 Series (20,) 이고 df[\"z_\" + f] = z 로 열이 하나씩 붙어 df 는 4열에서 7열이 됩니다.\nis_any | (np.abs(z) > 3): bool Series 둘의 OR. 세 번 쌓으면 '셋 중 하나라도 3 을 넘는 줄'이 True 입니다.\n결과: 이상 4줄 모두 잡고 헛경보 0 (맞춤 4, 놓침 0, 헛맞춤 0). rms 만 썼던 18-1 은 임계값 3 에서 2줄을 놓쳤습니다.\ndf.loc[is_any, z_cols].abs().idxmax(axis=1): DataFrame (4, 3) -> Series (4,) 열 이름 문자열. rms 가 튄 두 줄은 z_rms, 톤이 튄 두 줄은 z_spectral_centroid 입니다.\n.map(NAMES): 열 이름 Series 를 한글 이름 Series 로 바꿉니다.",
+      "pitfall": "OR 누적을 is_any = (np.abs(z) > 3) 로 쓰면 반복할 때마다 덮어써서 마지막 특징(영교차율)만 남습니다. 에러 없이 이상을 0줄 잡습니다(18-5 에서 직접 고칩니다). 또 Z 기준을 특징마다 따로 구하지 않고 rms 의 평균·표준편차를 세 특징에 다 쓰면 톤(1000 대)의 Z 가 수십만으로 튀어 전부 이상이 됩니다."
+    },
+    {
+      "id": "18-5",
+      "type": "fix",
+      "title": "세 특징 합치기에서 앞 특징이 지워진다",
+      "concepts": [
+        "OR 누적",
+        "덮어쓰기",
+        "정상 기준",
+        "boolean 마스크 &, ~",
+        "np.abs"
+      ],
+      "situation": "소리 20줄의 이상 4줄을 세 특징 Z-score(|Z|>3)의 OR 로 잡으려 합니다. 아래 코드는 에러 없이 돌아가지만 이상을 하나도 못 잡습니다. 기준을 세우는 줄과 누적하는 줄 두 곳이 틀렸습니다. 고쳐서 이상 4줄을 모두, 정상은 한 줄도 건드리지 않고 잡게 하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\ndf = pd.DataFrame({\n    \"rms\": [0.048, 0.052, 0.050, 0.047, 0.053, 0.051, 0.049, 0.050, 0.045, 0.054,\n            0.050, 0.052, 0.048, 0.051, 0.049, 0.050, 0.200, 0.180, 0.056, 0.054],\n    \"spectral_centroid\": [1000, 1010, 990, 1005, 995, 1000, 1008, 992, 1002, 998,\n                          1004, 996, 1001, 999, 1003, 997, 1000, 1006, 1050, 1060],\n    \"zero_crossing_rate\": [0.050, 0.052, 0.049, 0.051, 0.050, 0.048, 0.053, 0.050, 0.049, 0.051,\n                           0.050, 0.052, 0.049, 0.050, 0.051, 0.050, 0.051, 0.050, 0.052, 0.051],\n    \"label\": [0] * 16 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: 이상으로 잡힌 줄 수, 맞춤, 놓침, 헛맞춤\nnormal = df[df[LABEL] == 0]\nis_any = pd.Series(False, index=df.index)\nfor f in FEATURES:\n    z = (df[f] - df[f].mean()) / df[f].std()\n    is_any = np.abs(z) > 3\n\ntruth = df[LABEL] == 1\nprint(int(is_any.sum()))\nprint(int((is_any & truth).sum()))\nprint(int((~is_any & truth).sum()))\nprint(int((is_any & ~truth).sum()))\n",
+      "expected_output": "4\n4\n0\n0\n",
+      "hints": [
+        "고칠 곳은 평균·표준편차를 구하는 대상(normal 의 열)과, 누적할 때 쓰는 | 연산입니다.",
+        "기준은 정상 줄(normal)로 세웁니다. 이상까지 섞으면 표준편차가 커져 Z 가 작아집니다. is_any = np.abs(z) > 3 은 반복할 때마다 앞 결과를 지우고 마지막 특징 결과만 남깁니다. 이전 is_any 와 새 조건을 | 로 합쳐 다시 대입합니다.",
+        "z = (df[f] - normal[f].mean()) / normal[f].std() 로 바꾸고, is_any = is_any | (np.abs(z) > 3) 로 바꿉니다."
+      ],
+      "solution_code": "normal = df[df[LABEL] == 0]\nis_any = pd.Series(False, index=df.index)\nfor f in FEATURES:\n    z = (df[f] - normal[f].mean()) / normal[f].std()\n    is_any = is_any | (np.abs(z) > 3)\n\ntruth = df[LABEL] == 1\nprint(int(is_any.sum()))\nprint(int((is_any & truth).sum()))\nprint(int((~is_any & truth).sum()))\nprint(int((is_any & ~truth).sum()))\n",
+      "explanation": "normal[f].mean() / normal[f].std(): 정상 16줄 기준. 기준이 정상으로 서야 이상 rms 0.200 의 Z 가 65 로 크게 튑니다. df[f] 전체로 세우면 이상 4줄이 표준편차를 키워 이상 rms 0.200 의 Z 가 3.14 로 줄고, 톤 1060 은 3.08 로 임계값 3 에 겨우 걸려 이상 4줄 중 2줄만 잡힙니다.\nis_any | (np.abs(z) > 3): 앞에서 쌓은 bool Series 와 이번 특징의 bool Series 를 OR 로 합칩니다. 세 특징을 돌고 나면 '하나라도 넘은 줄'이 됩니다.\nstarter 의 is_any = np.abs(z) > 3 은 매번 새로 대입해서 마지막 특징(영교차율)의 결과만 남습니다. 영교차율은 이상 줄에서도 평소와 같아 0줄이 잡힙니다.\n결과: 잡힌 줄 4, 맞춤 4, 놓침 0, 헛맞춤 0.",
+      "pitfall": "이 문제의 두 실수는 모두 에러도 경고도 없습니다. 덮어쓰기는 '마지막 특징만 본 결과'를, 전체 줄 기준은 '이상이 기준을 흐린 결과'를 만듭니다. 둘 다 이상을 덜 잡는 쪽으로만 틀리기 때문에 결과가 '이상이 별로 없네'로 읽힙니다. 누적판을 쓸 때는 False 로 시작해 |= 나 is_any | (...) 로만 쌓습니다."
+    }
+  ]
+}

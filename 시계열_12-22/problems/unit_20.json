@@ -1,0 +1,130 @@
+{
+  "unit": 20,
+  "unit_title": "분류 평가와 혼동행렬",
+  "problems": [
+    {
+      "id": "20-1",
+      "type": "steps",
+      "title": "혼동행렬 네 칸에서 정확도·정밀도·재현율 뽑기",
+      "concepts": [
+        "confusion_matrix",
+        "ravel",
+        "tn fp fn tp",
+        "정확도",
+        "정밀도",
+        "재현율",
+        "F1"
+      ],
+      "situation": "설비 20대의 실제 상태(y_true, 1 이 고장 임박)와 모델이 낸 판정(y_pred)이 손으로 만들어져 있습니다. 혼동행렬을 만들어 네 칸에 이름을 붙이고, 지표를 손으로 계산한 뒤 sklearn 함수 결과와 맞춰 봅니다. 줄마다 print 로 값과 타입을 확인하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\ny_true = np.array([0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1])\ny_pred = np.array([0, 1, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1])\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. 변수 이름은 자유이고 print(값) 그대로 찍습니다.\n# 1) cm = confusion_matrix(y_true, y_pred). cm 의 타입 이름과 shape 출력\n# 2) cm.tolist() 출력 (행 = 정답, 열 = 예측)\n# 3) tn, fp, fn, tp = cm.ravel() 로 풀어서 네 개를 int 로 한 줄에 출력 (순서 tn fp fn tp)\n# 4) 네 칸의 합이 전체 줄 수(len(y_true))와 같은지 bool 로 출력\n# 5) 정확도 (tn + tp) / 전체 와 전부 정상이라 찍는 기준선 정확도 (y_true == 0).mean() 을 한 줄에 출력\n# 6) 손으로 계산한 정밀도 tp / (tp + fp), 재현율 tp / (tp + fn) 을 소수 넷째 자리까지 한 줄에 출력\n# 7) f1_score(y_true, y_pred) 를 소수 넷째 자리까지 출력\n",
+      "expected_output": "ndarray (2, 2)\n[[10, 2], [3, 5]]\n10 2 3 5\nTrue\n0.75 0.6\n0.7143 0.625\n0.6667\n",
+      "hints": [
+        "쓸 도구는 confusion_matrix(정답, 예측), cm.ravel(), 네 변수로 풀기, f1_score 입니다.",
+        "혼동행렬은 ndarray (2, 2) 이고 행이 정답, 열이 예측이라 [[TN, FP], [FN, TP]] 입니다. ravel() 은 이를 한 줄로 펴서 tn, fp, fn, tp 순서로 나옵니다. 정밀도는 경보 중 진짜 비율 tp / (tp + fp), 재현율은 진짜 고장 중 잡은 비율 tp / (tp + fn) 입니다.",
+        "cm = confusion_matrix(y_true, y_pred) / print(type(cm).__name__, cm.shape) / print(cm.tolist()) / tn, fp, fn, tp = cm.ravel() / print(int(tn), int(fp), int(fn), int(tp)) / print(bool(tn + fp + fn + tp == len(y_true))) / print((tn + tp) / len(y_true), (y_true == 0).mean()) / precision = tp / (tp + fp) / recall = tp / (tp + fn) / print(round(float(precision), 4), round(float(recall), 4)) / print(round(float(f1_score(y_true, y_pred)), 4))"
+      ],
+      "solution_code": "cm = confusion_matrix(y_true, y_pred)\nprint(type(cm).__name__, cm.shape)\nprint(cm.tolist())\ntn, fp, fn, tp = cm.ravel()\nprint(int(tn), int(fp), int(fn), int(tp))\nprint(bool(tn + fp + fn + tp == len(y_true)))\nprint((tn + tp) / len(y_true), (y_true == 0).mean())\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nprint(round(float(precision), 4), round(float(recall), 4))\nprint(round(float(f1_score(y_true, y_pred)), 4))\n",
+      "explanation": "confusion_matrix(y_true, y_pred): ndarray (2, 2). 이 데이터에서 [[10, 2], [3, 5]]. 세로가 정답, 가로가 예측입니다.\ncm.ravel(): ndarray (4,). 윗줄(tn, fp) 다음 아랫줄(fn, tp) 순서라 tn 10, fp 2, fn 3, tp 5. 파이썬 int 로 바꿔 찍은 이유는 numpy 정수가 환경마다 다르게 보일 수 있어서입니다.\n네 칸의 합은 전체 20 과 같아야 합니다. 어긋나면 어디선가 줄이 빠진 것입니다.\n정확도 (10 + 5) / 20 = 0.75, 전부 정상 기준선 0.6. 기준선보다 15%p 높지만, 고장 8대 중 3대를 놓쳤습니다.\n정밀도 5/7 = 0.7143 (경보 7건 중 진짜 5), 재현율 5/8 = 0.625 (진짜 고장 8대 중 5대 잡음). f1_score 는 둘의 조화평균 2tp / (2tp + fp + fn) = 10/15 = 0.6667.",
+      "pitfall": "ravel() 의 순서는 tn, fp, fn, tp 입니다. 순서를 tn, fn, fp, tp 처럼 헷갈려 받으면 에러 없이 정밀도와 재현율이 자리를 바꿉니다(20-2 에서 직접 고칩니다). 정확도 0.75 만 보고 끝내면 기준선 0.6 과 놓친 고장 3대를 못 봅니다. 보고는 '정확도 75%' 한 줄이 아니라 '고장 8대 중 5대를 잡고, 경보 7건 중 5건이 진짜'로 씁니다."
+    },
+    {
+      "id": "20-2",
+      "type": "fix",
+      "title": "ravel 순서와 (정답, 예측) 인자 순서",
+      "concepts": [
+        "ravel 순서",
+        "tn fp fn tp",
+        "precision_score 인자 순서",
+        "recall_score",
+        "정밀도와 재현율 구분"
+      ],
+      "situation": "설비 16대의 실제 상태와 모델 판정으로 지표를 구합니다. 아래 코드는 에러 없이 돌아가는데 정밀도와 재현율이 거꾸로 나옵니다. 네 칸을 받는 변수 순서와 sklearn 함수의 인자 순서 두 곳이 틀렸습니다. 손으로 계산한 값과 함수 값이 같아지게 고치세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\ny_true = np.array([1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1])\ny_pred = np.array([1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0])\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: tn fp fn tp, 손계산 정밀도·재현율, 함수 정밀도·재현율\ncm = confusion_matrix(y_true, y_pred)\ntn, fn, fp, tp = cm.ravel()\nprint(int(tn), int(fp), int(fn), int(tp))\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nprint(round(float(precision), 4), round(float(recall), 4))\n\nprint(round(float(precision_score(y_pred, y_true)), 4), round(float(recall_score(y_pred, y_true)), 4))\n",
+      "expected_output": "6 3 2 5\n0.625 0.7143\n0.625 0.7143\n",
+      "hints": [
+        "고칠 곳은 cm.ravel() 을 받는 변수 이름 순서, precision_score·recall_score 에 넣는 두 배열의 순서입니다.",
+        "ravel() 은 [[TN, FP], [FN, TP]] 를 위에서부터 폅니다. 받는 순서는 tn, fp, fn, tp 입니다. sklearn 지표 함수는 늘 (정답, 예측) 순서입니다. 거꾸로 넣으면 정밀도와 재현율이 서로 바뀐 값이 나옵니다.",
+        "tn, fp, fn, tp = cm.ravel() 로 바꾸고, precision_score(y_true, y_pred), recall_score(y_true, y_pred) 로 바꿉니다."
+      ],
+      "solution_code": "cm = confusion_matrix(y_true, y_pred)\ntn, fp, fn, tp = cm.ravel()\nprint(int(tn), int(fp), int(fn), int(tp))\n\nprecision = tp / (tp + fp)\nrecall = tp / (tp + fn)\nprint(round(float(precision), 4), round(float(recall), 4))\n\nprint(round(float(precision_score(y_true, y_pred)), 4), round(float(recall_score(y_true, y_pred)), 4))\n",
+      "explanation": "cm 은 [[6, 3], [2, 5]] 입니다. cm.ravel() 은 6, 3, 2, 5 순서로 펴지므로 tn=6, fp=3, fn=2, tp=5. starter 처럼 tn, fn, fp, tp 로 받으면 fn=3, fp=2 가 되어 fp 와 fn 이 바뀝니다.\n정밀도 tp / (tp + fp) = 5/8 = 0.625, 재현율 tp / (tp + fn) = 5/7 = 0.7143. 변수가 바뀌면 둘이 맞바뀐 0.7143, 0.625 가 나옵니다.\nprecision_score(y_true, y_pred): 스칼라. 첫 인자가 정답, 둘째가 예측입니다. 거꾸로 넣으면 '예측을 정답으로' 보고 계산해서 정밀도와 재현율이 서로 자리를 바꿉니다.\n손계산과 함수 값이 같은지 확인하는 습관이 이런 순서 실수를 잡아 줍니다.",
+      "pitfall": "둘 다 에러도 경고도 없습니다. 지표 이름은 그대로인데 숫자만 바뀝니다. 특히 정확도는 순서와 무관하게 같아서 티가 나지 않습니다. 정밀도(경보 중 진짜 비율)와 재현율(진짜 중 잡은 비율)이 맞바뀌면 '경보는 믿을 만한데 고장을 많이 놓친다'가 '고장은 많이 잡는데 헛경보가 많다'로 정반대로 읽힙니다. 늘 (정답, 예측) 순서, 늘 tn, fp, fn, tp 순서로 쓰고 한 번은 손으로 검산합니다."
+    },
+    {
+      "id": "20-3",
+      "type": "compose",
+      "title": "임계값을 바꿔 가며 표 만들고 비용으로 고르기",
+      "concepts": [
+        "predict_proba 로 직접 자르기",
+        "(proba >= t).astype(int)",
+        "ravel",
+        "DataFrame 조립",
+        "idxmax",
+        "idxmin",
+        "비용"
+      ],
+      "situation": "모델이 낸 '곧 고장일 확률' 12개(proba)와 실제 상태(y_true)가 있습니다. 임계값 0.3·0.5·0.7 로 직접 잘라 임계값마다 TN·FP·FN·TP·재현율·정밀도·F1 을 한 줄씩 쌓아 표로 만들고, 놓침과 헛경보의 비용 가정 둘로 손실이 가장 작은 임계값을 고릅니다. 비용 (놓침 한 건, 헛경보 한 건)은 가정 A 가 (500, 10), 가정 B 가 (100, 150) 입니다.",
+      "setup_code": "import numpy as np\nimport pandas as pd\nfrom sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score\n\ny_true = np.array([0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0])\nproba = np.array([0.05, 0.20, 0.40, 0.35, 0.10, 0.80, 0.55, 0.60, 0.25, 0.52, 0.90, 0.28])\nthresholds = [0.3, 0.5, 0.7]\nCOST_A = (500, 10)\nCOST_B = (100, 150)\n",
+      "starter_code": "# 1) 임계값마다 pred_t = (proba >= t).astype(int) 로 자르고 tn, fp, fn, tp 를 얻어\n#    [tn, fp, fn, tp, 재현율, 정밀도, F1] 를 rows list 에 쌓습니다 (정밀도는 zero_division=0)\n# 2) table = pd.DataFrame(rows, columns=[\"tn\", \"fp\", \"fn\", \"tp\", \"recall\", \"precision\", \"f1\"], index=thresholds)\n#    table 의 타입 이름과 shape 출력\n# 3) table[[\"tn\", \"fp\", \"fn\", \"tp\"]] 를 정수 그대로 출력 (print(...to_string()))\n# 4) table[[\"recall\", \"precision\", \"f1\"]].round(3) 를 출력 (to_string)\n# 5) 가정 A, B 마다 손실 = 놓침 비용 * fn + 헛경보 비용 * fp 를 임계값 순서로 Series(index=thresholds)로 만들고\n#    각각 손실이 가장 작은 임계값(idxmin)을 한 줄에 출력\n# 6) F1 이 가장 큰 임계값(idxmax) 출력\n",
+      "expected_output": "DataFrame (3, 7)\n     tn  fp  fn  tp\n0.3   4   3   1   4\n0.5   5   2   2   3\n0.7   7   0   3   2\n     recall  precision     f1\n0.3     0.8      0.571  0.667\n0.5     0.6      0.600  0.600\n0.7     0.4      1.000  0.571\n0.3 0.7\n0.3\n",
+      "hints": [
+        "쓸 도구는 (proba >= t).astype(int), confusion_matrix(...).ravel(), recall_score·precision_score·f1_score, pd.DataFrame(rows, columns=..., index=...), pd.Series(list, index=...), .idxmin()·.idxmax() 입니다.",
+        "for t in thresholds 안에서 pred_t 를 만들고 ravel() 로 tn, fp, fn, tp 를 풀어 지표와 함께 list 로 rows 에 append 합니다. 반복이 끝난 뒤 DataFrame 으로 감싸면 인덱스가 임계값인 표가 됩니다. 손실 Series 의 idxmin() 은 값이 아니라 가장 작은 칸의 인덱스(= 임계값)를 돌려줍니다. 비용 튜플은 (놓침, 헛경보) 순이므로 fn 에는 COST[0], fp 에는 COST[1] 을 곱합니다.",
+        "rows = [] / for t in thresholds: pred_t = (proba >= t).astype(int); tn, fp, fn, tp = confusion_matrix(y_true, pred_t).ravel(); rows.append([int(tn), int(fp), int(fn), int(tp), recall_score(y_true, pred_t), precision_score(y_true, pred_t, zero_division=0), f1_score(y_true, pred_t)]) / table = pd.DataFrame(rows, columns=[...], index=thresholds) / print(type(table).__name__, table.shape) / print(table[[\"tn\", \"fp\", \"fn\", \"tp\"]].to_string()) / print(table[[\"recall\", \"precision\", \"f1\"]].round(3).to_string()) / loss_a = pd.Series([COST_A[0] * r[2] + COST_A[1] * r[1] for r in rows], index=thresholds) / loss_b 도 같은 꼴 / print(loss_a.idxmin(), loss_b.idxmin()) / print(table[\"f1\"].idxmax())"
+      ],
+      "solution_code": "rows = []\nfor t in thresholds:\n    pred_t = (proba >= t).astype(int)\n    tn, fp, fn, tp = confusion_matrix(y_true, pred_t).ravel()\n    rows.append([int(tn), int(fp), int(fn), int(tp),\n                 recall_score(y_true, pred_t),\n                 precision_score(y_true, pred_t, zero_division=0),\n                 f1_score(y_true, pred_t)])\ntable = pd.DataFrame(rows, columns=[\"tn\", \"fp\", \"fn\", \"tp\", \"recall\", \"precision\", \"f1\"], index=thresholds)\nprint(type(table).__name__, table.shape)\nprint(table[[\"tn\", \"fp\", \"fn\", \"tp\"]].to_string())\nprint(table[[\"recall\", \"precision\", \"f1\"]].round(3).to_string())\n\nloss_a = pd.Series([COST_A[0] * r[2] + COST_A[1] * r[1] for r in rows], index=thresholds)\nloss_b = pd.Series([COST_B[0] * r[2] + COST_B[1] * r[1] for r in rows], index=thresholds)\nprint(loss_a.idxmin(), loss_b.idxmin())\nprint(table[\"f1\"].idxmax())\n",
+      "explanation": "(proba >= t).astype(int): ndarray(bool) -> ndarray(0/1) (12,). 임계값이 낮을수록 1(경보)이 많아집니다.\nconfusion_matrix(...).ravel(): tn, fp, fn, tp 스칼라 넷. 임계값 0.3 은 (4, 3, 1, 4), 0.5 는 (5, 2, 2, 3), 0.7 은 (7, 0, 3, 2). 임계값을 올리면 헛경보(fp)와 재현율이 같이 줄고 놓침(fn)이 늡니다.\npd.DataFrame(rows, columns=..., index=thresholds): list 의 list -> DataFrame (3, 7). 인덱스가 임계값이라 table.loc[0.5] 처럼 임계값으로 줄을 부를 수 있습니다.\n가정 A (놓침 500, 헛경보 10): 손실 0.3 -> 530, 0.5 -> 1020, 0.7 -> 1500. 놓침이 비싸니 임계값 0.3.\n가정 B (놓침 100, 헛경보 150): 손실 0.3 -> 550, 0.5 -> 500, 0.7 -> 300. 헛경보가 비싸니 임계값 0.7.\nSeries.idxmin(): 스칼라(임계값). 같은 표인데 비용 가정이 바뀌면 답이 0.3 에서 0.7 로 바뀝니다. F1 이 가장 큰 임계값은 0.3 입니다.",
+      "pitfall": "임계값 0.5 가 정답이라는 근거는 없습니다. 비용 가정이 정하는 것이고, 가정을 바꾸면 최적 임계값이 뒤집힙니다(이 데이터에서 0.3 대 0.7). 결과를 적을 때는 비용 가정과 함께 적습니다. 또 비용 튜플의 순서를 (놓침, 헛경보) 로 정했는데 COST[0] * fp 처럼 거꾸로 곱하면 에러 없이 손실이 엉뚱해집니다. 임계값 비교를 >= 로 하느냐 > 로 하느냐에 따라 확률이 정확히 같은 줄의 판정이 갈립니다. 모델의 predict() 는 0.5 '초과'일 때 1 이라서, 임계값 0.5 표와 predict() 결과를 섞어 읽으면 숫자가 어긋날 수 있습니다."
+    },
+    {
+      "id": "20-4",
+      "type": "steps",
+      "title": "전부 정상이라 찍으면 정밀도는 0 이고 F1 은 산술평균이 아니다",
+      "concepts": [
+        "기준선",
+        "zero_division",
+        "F1 조화평균",
+        "classification_report",
+        "혼동행렬 한 칸이 0"
+      ],
+      "situation": "설비 10대 중 고장 임박이 2대일 때 '전부 정상'이라고만 찍는 모델의 지표를 하나씩 확인합니다. 정확도는 높은데 고장은 한 대도 못 잡습니다. 정밀도는 분모가 0 이 되어 zero_division 설정이 필요하고, F1 은 정밀도와 재현율의 산술평균이 아니라 조화평균임을 숫자로 봅니다. 줄마다 print 로 값과 타입을 확인하세요.",
+      "setup_code": "import numpy as np\nfrom sklearn.metrics import accuracy_score, classification_report, confusion_matrix, precision_score, recall_score\n\ny_true = np.array([0, 0, 1, 0, 0, 0, 1, 0, 0, 0])\ny_zero = np.zeros(len(y_true), dtype=int)\n",
+      "starter_code": "# y_true 와 전부 0 으로 찍은 y_zero 가 이미 있습니다. 할 일 한 줄 = print 한 번.\n# 1) accuracy_score(y_true, y_zero) 출력\n# 2) confusion_matrix(y_true, y_zero).tolist() 출력\n# 3) precision_score(y_true, y_zero, zero_division=0) 출력 (고장이라 한 적이 없어 분모가 0)\n# 4) recall_score(y_true, y_zero) 출력\n# 5) 정밀도 1.0, 재현율 0.0 이라고 할 때 산술평균과 F1 공식 2pr / (p + r) 를 한 줄에 출력\n# 6) classification_report(y_true, y_zero, zero_division=0) 의 타입 이름 출력\n",
+      "expected_output": "0.8\n[[8, 0], [2, 0]]\n0.0\n0.0\n0.5 0.0\nstr\n",
+      "hints": [
+        "쓸 도구는 accuracy_score, confusion_matrix(...).tolist(), precision_score(..., zero_division=0), recall_score, F1 공식, classification_report 입니다.",
+        "전부 0 이라고 찍으면 예측 1 이 없어 tp + fp 가 0 이고 정밀도의 분모가 0 입니다. zero_division=0 은 그때 0 으로 하라는 약속입니다. classification_report 는 표가 아니라 문자열 하나를 돌려주므로 print 로 봐야 표처럼 보입니다. F1 은 2pr / (p + r) 입니다.",
+        "print(accuracy_score(y_true, y_zero)) / print(confusion_matrix(y_true, y_zero).tolist()) / print(precision_score(y_true, y_zero, zero_division=0)) / print(recall_score(y_true, y_zero)) / p, r = 1.0, 0.0 / print((p + r) / 2, 2 * p * r / (p + r)) / report = classification_report(y_true, y_zero, zero_division=0) / print(type(report).__name__)"
+      ],
+      "solution_code": "print(accuracy_score(y_true, y_zero))\nprint(confusion_matrix(y_true, y_zero).tolist())\nprint(precision_score(y_true, y_zero, zero_division=0))\nprint(recall_score(y_true, y_zero))\np, r = 1.0, 0.0\nprint((p + r) / 2, 2 * p * r / (p + r))\nreport = classification_report(y_true, y_zero, zero_division=0)\nprint(type(report).__name__)\n",
+      "explanation": "accuracy_score(y_true, y_zero): 스칼라 0.8. 정상이 8/10 이라 아무것도 안 해도 80% 입니다.\nconfusion_matrix(...).tolist(): [[8, 0], [2, 0]]. 예측 열 1 이 통째로 0 입니다. fp 와 tp 가 0 이라 경보가 한 번도 없었고, 놓친 고장이 2대(fn)입니다.\nprecision_score(..., zero_division=0): 0.0. tp / (tp + fp) = 0 / 0 이라 정의할 수 없는데 zero_division=0 이 0.0 으로 둡니다. 이 설정이 없으면 경고(UndefinedMetricWarning)가 뜨고 값은 같은 0.0 입니다.\nrecall_score: 0.0. 진짜 고장 2대 중 0대를 잡았습니다.\n산술평균 (1.0 + 0.0) / 2 = 0.5 인데 F1 2pr / (p + r) = 0.0 입니다. 한쪽이 0 이면 F1 도 0 으로 끌려 내려갑니다.\nclassification_report: str. 줄마다 클래스별 정밀도·재현율·F1 이 들어 있는 문자열이라 print 로 찍어야 표로 보입니다.",
+      "pitfall": "정확도 0.8 만 보면 쓸 만한 모델 같지만 고장을 하나도 못 잡습니다. classification_report 의 weighted avg 정확도도 같은 착시입니다. '고장 임박' 행의 재현율 0.0 부터 읽어야 합니다. 또 F1 을 정밀도와 재현율의 산술평균으로 계산하면 (1.0, 0.0) 에서 0.5 라는 그럴듯한 값이 나옵니다. F1 은 조화평균이라 한쪽이 낮으면 크게 낮아집니다. zero_division 을 안 적으면 값은 같지만 경고가 뜨니, 의도적으로 0 으로 두는 것이면 적어 둡니다."
+    },
+    {
+      "id": "20-5",
+      "type": "fix",
+      "title": "엔진 경계를 넘어가는 이동평균",
+      "concepts": [
+        "rolling",
+        "min_periods",
+        "groupby transform",
+        "엔진별 이동평균",
+        "DataFrame 반환"
+      ],
+      "situation": "엔진 두 대(unit_id 1, 2)의 사이클 기록 10줄에서 센서 두 개의 3 사이클 이동평균을 구합니다. 이동평균은 같은 엔진 안에서만 내야 합니다. 아래 코드는 에러 없이 이동평균을 구하지만 엔진 2 의 처음 사이클에 엔진 1 의 마지막 값이 섞입니다. 엔진마다 따로 이동평균을 내도록 고치세요.",
+      "setup_code": "import pandas as pd\n\neng = pd.DataFrame({\n    \"unit_id\": [1, 1, 1, 1, 1, 2, 2, 2, 2, 2],\n    \"cycle\": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5],\n    \"sensor_a\": [10.0, 12.0, 14.0, 16.0, 30.0, 11.0, 13.0, 15.0, 17.0, 19.0],\n    \"sensor_b\": [1.0, 1.0, 2.0, 2.0, 4.0, 1.5, 1.5, 2.0, 2.5, 3.0],\n})\ncols = [\"sensor_a\", \"sensor_b\"]\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: 결과의 타입 이름과 shape, 엔진 2 첫 사이클의 이동평균이\n# 원래 값과 같은지, sensor_a 이동평균 list\nsmooth = eng[cols].rolling(3, min_periods=1).mean()\n\nprint(type(smooth).__name__, smooth.shape)\nsecond_start = eng.index[(eng[\"unit_id\"] == 2) & (eng[\"cycle\"] == 1)][0]\nprint(bool((smooth.loc[second_start] == eng.loc[second_start, cols]).all()))\nprint(smooth[\"sensor_a\"].round(2).tolist())\n",
+      "expected_output": "DataFrame (10, 2)\nTrue\n[10.0, 11.0, 12.0, 14.0, 20.0, 11.0, 12.0, 13.0, 15.0, 17.0]\n",
+      "hints": [
+        "고칠 도구는 groupby(\"unit_id\")[cols].transform(lambda s: ...) 입니다. rolling 자체는 그대로 씁니다.",
+        "eng[cols].rolling(3) 은 표 전체를 한 줄로 이어서 보기 때문에 엔진 1 의 마지막 사이클이 엔진 2 의 첫 사이클 평균에 섞입니다. groupby 로 엔진을 나눈 뒤 transform 안에서 rolling 을 내면 엔진마다 따로 계산되고, 결과는 원래 줄 수 그대로의 DataFrame 입니다.",
+        "smooth = eng.groupby(\"unit_id\")[cols].transform(lambda s: s.rolling(3, min_periods=1).mean()) 로 한 줄만 바꿉니다."
+      ],
+      "solution_code": "smooth = eng.groupby(\"unit_id\")[cols].transform(lambda s: s.rolling(3, min_periods=1).mean())\n\nprint(type(smooth).__name__, smooth.shape)\nsecond_start = eng.index[(eng[\"unit_id\"] == 2) & (eng[\"cycle\"] == 1)][0]\nprint(bool((smooth.loc[second_start] == eng.loc[second_start, cols]).all()))\nprint(smooth[\"sensor_a\"].round(2).tolist())\n",
+      "explanation": "eng[cols].rolling(3, min_periods=1).mean(): DataFrame (10, 2). 줄 순서대로 3줄씩 창을 밀어서 엔진 경계를 모릅니다. 엔진 2 의 첫 사이클(줄 5)은 엔진 1 의 사이클 4, 5 와 같이 평균이 나서 sensor_a 가 (16 + 30 + 11) / 3 = 19 가 됩니다. 원래 값 11 과 다릅니다.\ngroupby(\"unit_id\")[cols].transform(lambda s: ...): 엔진마다 열 하나씩 s(Series)가 들어와 이동평균을 내고, 결과를 원래 줄 자리에 돌려놓아 DataFrame (10, 2) 가 됩니다. 엔진 2 첫 사이클은 min_periods=1 덕에 자기 값 11.0 그대로입니다.\nsensor_a 결과 [10.0, 11.0, 12.0, 14.0, 20.0, 11.0, 12.0, 13.0, 15.0, 17.0]. 엔진 1 의 마지막 30.0 은 엔진 1 안(14, 16, 30 의 평균 20.0)에서만 쓰였습니다.",
+      "pitfall": "rolling 을 표 전체에 바로 내면 에러도 경고도 없고 결과도 그럴듯해 보입니다. 엔진 경계의 두세 줄만 섞이기 때문에 눈에 안 띕니다. 이런 특징을 학습에 쓰면 평가에도 영향을 줍니다. 이웃 사이클끼리는 이동평균 때문에 서로 아주 닮게 되어, 줄을 섞어 나누면 이웃 줄을 학습에서 미리 본 효과로 점수가 부풀 수 있습니다. 엔진 단위로 나누는 것이 정직한 점수입니다. 또 min_periods 를 빼면 처음 두 줄이 NaN 이 되어 줄이 사라집니다."
+    }
+  ]
+}

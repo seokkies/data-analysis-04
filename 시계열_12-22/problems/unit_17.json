@@ -1,0 +1,127 @@
+{
+  "unit": 17,
+  "unit_title": "머신러닝 최소 개념과 Z-score 이상탐지",
+  "problems": [
+    {
+      "id": "17-1",
+      "type": "steps",
+      "title": "X 와 y 를 가르고 타입 확인하기",
+      "concepts": [
+        "열 리스트로 고르기",
+        "열 하나로 고르기",
+        "대괄호 두 겹",
+        "boolean 마스크",
+        "mean"
+      ],
+      "situation": "소리 센서 12줄(정상 10, 이상 2)이 sound 표에 있습니다. 머신러닝에 넣으려고 피처 X 와 라벨 y 를 가릅니다. 같은 열을 골라도 대괄호를 한 겹 쓰느냐 두 겹 쓰느냐에 따라 Series 가 되기도 DataFrame 이 되기도 합니다. 줄마다 print 로 타입 이름과 모양을 확인하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nsound = pd.DataFrame({\n    \"rms\": [0.090, 0.100, 0.110, 0.100, 0.095, 0.105, 0.100, 0.115, 0.090, 0.108, 0.400, 0.350],\n    \"spectral_centroid\": [1500, 1520, 1480, 1510, 1495, 1505, 1500, 1530, 1490, 1515, 2600, 2400],\n    \"zero_crossing_rate\": [0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06, 0.05, 0.05, 0.06, 0.12, 0.10],\n    \"label\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. 변수 이름은 자유이고 print(값) 그대로 찍습니다. FEATURES, LABEL 은 이미 있습니다.\n# 1) sound[FEATURES] 의 타입 이름과 shape 를 한 줄에 출력 (콤마로 두 개)\n# 2) sound[LABEL] 의 타입 이름과 shape 를 한 줄에 출력\n# 3) sound[[\"rms\"]] (대괄호 두 겹)의 타입 이름과 shape 를 한 줄에 출력\n# 4) 라벨 열의 평균을 소수 넷째 자리까지 반올림해 출력 (0/1 열의 평균 = 1 의 비율)\n# 5) 라벨이 0 인 줄만 고른 표의 shape 출력\n# 6) 라벨이 0 인 줄의 rms 열만 꺼낸 것(sound.loc[조건, \"rms\"])의 타입 이름 출력\n",
+      "expected_output": "DataFrame (12, 3)\nSeries (12,)\nDataFrame (12, 1)\n0.1667\n(10, 4)\nSeries\n",
+      "hints": [
+        "쓸 도구는 sound[열 리스트], sound[열 이름], sound[[열 이름]], .mean(), sound[조건], sound.loc[조건, 열 이름] 입니다.",
+        "리스트로 고르면 DataFrame, 글자 하나로 고르면 Series 입니다. [[\"rms\"]] 처럼 리스트 안에 하나를 넣어도 DataFrame (12, 1) 입니다. 0/1 열의 평균은 1 의 비율이고, sound[조건] 은 줄을 거르므로 DataFrame, sound.loc[조건, \"rms\"] 는 열 하나라서 Series 입니다.",
+        "X = sound[FEATURES] / print(type(X).__name__, X.shape) / y = sound[LABEL] / print(type(y).__name__, y.shape) / X_rms = sound[[\"rms\"]] / print(type(X_rms).__name__, X_rms.shape) / print(round(float(y.mean()), 4)) / normal_rows = sound[sound[LABEL] == 0] / print(normal_rows.shape) / normal_rms = sound.loc[sound[LABEL] == 0, \"rms\"] / print(type(normal_rms).__name__)"
+      ],
+      "solution_code": "X = sound[FEATURES]\nprint(type(X).__name__, X.shape)\ny = sound[LABEL]\nprint(type(y).__name__, y.shape)\nX_rms = sound[[\"rms\"]]\nprint(type(X_rms).__name__, X_rms.shape)\nprint(round(float(y.mean()), 4))\nnormal_rows = sound[sound[LABEL] == 0]\nprint(normal_rows.shape)\nnormal_rms = sound.loc[sound[LABEL] == 0, \"rms\"]\nprint(type(normal_rms).__name__)\n",
+      "explanation": "sound[FEATURES]: DataFrame -> DataFrame (12, 3). 열 이름 리스트를 넣으면 표가 나옵니다.\nsound[LABEL]: DataFrame -> Series (12,). 글자 하나를 넣으면 열 한 줄이 나옵니다.\nsound[[\"rms\"]]: DataFrame -> DataFrame (12, 1). 피처가 하나여도 sklearn 은 2차원 표만 받으므로 대괄호를 두 겹 씁니다.\ny.mean(): Series -> 스칼라 0.1667. 0/1 열의 평균은 1 의 비율(2/12)입니다.\nsound[sound[LABEL] == 0]: 조건 Series(bool) 로 줄을 거릅니다. DataFrame (10, 4).\nsound.loc[조건, \"rms\"]: 줄은 조건으로, 열은 하나로 골라 Series (10,) 입니다. 뒤에서 '정상 줄의 rms 로 기준 세우기'에 이 모양을 씁니다.",
+      "pitfall": "피처가 rms 하나일 때 X = sound[\"rms\"] (대괄호 한 겹)로 모델에 넣으면 1차원 Series 라서 fit 이 ValueError: Expected 2D array, got 1D array instead 로 멈춥니다. X 는 늘 sound[[\"rms\"]] 처럼 DataFrame 으로 만들고, y 는 Series 로 둡니다. 반대로 y 를 sound[[LABEL]] 로 고르면 (12, 1) 표가 되어 경고가 뜨거나 모양이 어긋납니다."
+    },
+    {
+      "id": "17-2",
+      "type": "fix",
+      "title": "Z-score 기준을 어느 줄로 세우나",
+      "concepts": [
+        "정상 줄로 기준 세우기",
+        "mean",
+        "std ddof",
+        "boolean 마스크 &",
+        "~"
+      ],
+      "situation": "소리 12줄 중 이상 2줄을 Z-score 3 초과로 잡으려 합니다. 아래 코드는 에러 없이 돌아가지만 이상을 하나도 못 잡습니다. 기준(평균·표준편차)을 세운 줄과 표준편차를 구한 도구, 두 곳이 틀렸습니다. 정상 줄로만 기준을 세우고 pandas 의 std 를 쓰도록 고쳐 이상 2줄이 모두 잡히게 하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nsound = pd.DataFrame({\n    \"rms\": [0.090, 0.100, 0.110, 0.100, 0.095, 0.105, 0.100, 0.115, 0.090, 0.108, 0.400, 0.350],\n    \"spectral_centroid\": [1500, 1520, 1480, 1510, 1495, 1505, 1500, 1530, 1490, 1515, 2600, 2400],\n    \"zero_crossing_rate\": [0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06, 0.05, 0.05, 0.06, 0.12, 0.10],\n    \"label\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: 기준 평균·표준편차, 맞춤(이상을 이상이라 함), 놓침, 헛맞춤\nrms_all = sound[\"rms\"]\ncenter = rms_all.mean()\nspread = np.array(rms_all).std()\n\nz = (sound[\"rms\"] - center) / spread\nguess = z.abs() > 3\ntruth = sound[LABEL] == 1\n\nprint(round(float(center), 4), round(float(spread), 4))\nprint(int((guess & truth).sum()))\nprint(int((~guess & truth).sum()))\nprint(int((guess & ~truth).sum()))\n",
+      "expected_output": "0.1013 0.0083\n2\n0\n0\n",
+      "hints": [
+        "고칠 도구는 sound.loc[조건, 열] 로 정상 줄의 rms 만 꺼내는 것과, numpy 가 아니라 pandas 의 .std() 입니다.",
+        "기준은 이상이 섞이지 않은 정상 줄(라벨 0)로 세웁니다. 이상 2줄이 평균을 끌어올리고 표준편차를 약 13 배로 부풀리면 같은 임계값 3 에도 Z 가 작아져 놓칩니다. np.array(...).std() 는 ddof=0, pandas .std() 는 ddof=1 입니다.",
+        "normal_rms = sound.loc[sound[LABEL] == 0, \"rms\"] / center = normal_rms.mean() / spread = normal_rms.std() 로 바꾸고 나머지(z, guess, truth, print)는 그대로 둡니다."
+      ],
+      "solution_code": "normal_rms = sound.loc[sound[LABEL] == 0, \"rms\"]\ncenter = normal_rms.mean()\nspread = normal_rms.std()\n\nz = (sound[\"rms\"] - center) / spread\nguess = z.abs() > 3\ntruth = sound[LABEL] == 1\n\nprint(round(float(center), 4), round(float(spread), 4))\nprint(int((guess & truth).sum()))\nprint(int((~guess & truth).sum()))\nprint(int((guess & ~truth).sum()))\n",
+      "explanation": "starter 의 rms_all.mean(): 이상 2줄까지 12줄의 평균이라 0.1469 로 올라가고, 표준편차도 0.0083 에서 약 0.10 으로 부풀어 이상 rms 0.40 의 Z 가 2.5 에 그칩니다. 임계값 3 을 못 넘어 2줄 모두 놓칩니다.\n정상 10줄로 세우면 평균 0.1013, 표준편차 0.0083 이라서 0.40 의 Z 는 약 35.9, 0.35 의 Z 는 약 29.9 로 크게 벗어납니다.\nz.abs() > 3: Series(bool). (guess & truth) 같은 bool Series 두 개를 & 로 묶어 .sum() 하면 스칼라 개수가 됩니다. ~ 는 True/False 를 뒤집습니다.\n이 단원은 pandas 쪽(ddof=1) 표준편차로 통일합니다. numpy 의 .std() 는 n 으로 나눠 조금 작게 나옵니다.",
+      "pitfall": "기준을 이상이 섞인 전체 줄로 세우기: 에러도 경고도 없이 놓침만 늘어납니다. 이상 2줄이 평균과 표준편차를 같이 키우기 때문입니다(이 표에서 표준편차가 0.0083 -> 약 0.107). 현장에서는 어느 줄이 정상인지 모르는 경우가 많아 이 실수가 쉽게 일어납니다. 또 numpy std 와 pandas std 를 섞어 쓰면 [48, 50, 52, 49, 51] 에서 1.4142 대 1.5811 로 Z 가 조용히 어긋납니다."
+    },
+    {
+      "id": "17-3",
+      "type": "compose",
+      "title": "fit 과 predict 를 함수 둘로 나누기",
+      "concepts": [
+        "fit 과 predict",
+        "tuple 반환",
+        "Z-score",
+        "boolean 마스크",
+        "임계값"
+      ],
+      "situation": "Z-score 이상탐지를 '학습'과 '예측' 두 함수로 나눠 조립합니다. 학습(fit_center_spread)은 정상 줄의 값에서 평균·표준편차 두 숫자를 뽑고, 예측(predict_anomaly)은 그 숫자로 모든 줄의 |Z| 가 임계값을 넘는지 판정합니다. predict 안에서 평균을 다시 계산하면 안 됩니다. 두 함수를 완성하고 임계값 3·20·30·40 에서 잡은 줄 수를 확인하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nsound = pd.DataFrame({\n    \"rms\": [0.090, 0.100, 0.110, 0.100, 0.095, 0.105, 0.100, 0.115, 0.090, 0.108, 0.400, 0.350],\n    \"spectral_centroid\": [1500, 1520, 1480, 1510, 1495, 1505, 1500, 1530, 1490, 1515, 2600, 2400],\n    \"zero_crossing_rate\": [0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06, 0.05, 0.05, 0.06, 0.12, 0.10],\n    \"label\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\n",
+      "starter_code": "# 1) def fit_center_spread(values): 평균과 표준편차(pandas std)를 float 두 개로 돌려줍니다 (tuple)\n# 2) def predict_anomaly(values, center, spread, threshold): |Z| > threshold 인 bool Series 를 돌려줍니다\n# 3) 정상 줄(라벨 0)의 rms 로 fit 한 center, spread 를 얻고 type(결과).__name__ 출력\n# 4) 전체 rms 를 임계값 3 으로 predict 한 결과의 타입 이름과 길이를 출력\n# 5) 라벨 1 인 줄을 truth(bool Series) 로 만들고, 임계값 3 에서 맞춤·놓침·헛맞춤을 출력\n# 6) 임계값 3, 20, 30, 40 에서 이상으로 잡힌 줄 수를 list 로 출력\n",
+      "expected_output": "tuple\nSeries 12\n2 0 0\n[2, 2, 1, 0]\n",
+      "hints": [
+        "쓸 도구는 def 두 개, Series 의 mean·std, (값 - 평균) / 표준편차, .abs() > 임계값, (a & b).sum() 입니다.",
+        "fit 은 값 Series 하나를 받아 float 둘을 tuple 로 돌려주고, predict 는 값 Series 와 fit 이 준 숫자 둘과 임계값을 받아 bool Series 를 돌려줍니다. fit 에는 정상 줄의 rms 만 넣고, predict 에는 전체 rms 를 넣습니다. 맞춤은 (guess & truth), 놓침은 (~guess & truth), 헛맞춤은 (guess & ~truth) 이며 조건마다 괄호를 씁니다.",
+        "def fit_center_spread(values): return float(values.mean()), float(values.std()) / def predict_anomaly(values, center, spread, threshold): z = (values - center) / spread; return z.abs() > threshold / fitted = fit_center_spread(sound.loc[sound[LABEL] == 0, \"rms\"]) / center, spread = fitted / guess = predict_anomaly(sound[\"rms\"], center, spread, 3) / truth = sound[LABEL] == 1 / 개수는 int(조건.sum()) 로 찍고, for cut in (3, 20, 30, 40): 으로 counts 에 쌓아 print(counts)."
+      ],
+      "solution_code": "def fit_center_spread(values):\n    return float(values.mean()), float(values.std())\n\n\ndef predict_anomaly(values, center, spread, threshold):\n    z = (values - center) / spread\n    return z.abs() > threshold\n\n\nnormal_rms = sound.loc[sound[LABEL] == 0, \"rms\"]\nfitted = fit_center_spread(normal_rms)\nprint(type(fitted).__name__)\ncenter, spread = fitted\n\nguess = predict_anomaly(sound[\"rms\"], center, spread, 3)\nprint(type(guess).__name__, len(guess))\n\ntruth = sound[LABEL] == 1\nprint(int((guess & truth).sum()), int((~guess & truth).sum()), int((guess & ~truth).sum()))\n\ncounts = []\nfor cut in (3, 20, 30, 40):\n    picked = predict_anomaly(sound[\"rms\"], center, spread, cut)\n    counts.append(int(picked.sum()))\nprint(counts)\n",
+      "explanation": "fit_center_spread(normal_rms): Series -> tuple(float, float). 평균 0.1013, 표준편차 0.0083. 학습은 정상 10줄만 보고 숫자 둘을 뽑는 일입니다.\npredict_anomaly(sound[\"rms\"], ...): Series 와 스칼라 셋 -> Series(bool) (12,). 스칼라를 Series 에서 빼고 나누므로 12줄이 한 번에 계산됩니다. 평균을 다시 구하지 않고 fit 이 준 숫자를 씁니다.\n(guess & truth).sum(): bool Series 둘의 & -> bool Series -> 합은 스칼라. 임계값 3 에서는 이상 2줄을 모두 잡고(맞춤 2) 놓침 0, 헛맞춤 0 입니다.\n임계값을 올리면 잡는 줄이 줄어듭니다. 이상 rms 0.35 의 Z 가 약 29.9, 0.40 의 Z 가 약 35.9 라 임계값 30 에서는 0.40 한 줄만, 40 에서는 0줄이 남습니다.",
+      "pitfall": "predict 안에서 values.mean() 과 values.std() 를 다시 계산하는 조립: 에러 없이 돌지만 이상 줄까지 포함한 전체 12줄로 기준을 새로 세워 이상을 놓칩니다(임계값 3 에서 맞춤 0). 학습에서 뽑은 숫자를 predict 에 넘겨야 합니다. 또 (guess & ~truth) 를 괄호 없이 guess & ~truth == 0 처럼 쓰면 연산자 우선순위 때문에 TypeError 나 엉뚱한 값이 나옵니다. 조건마다 괄호를 씁니다."
+    },
+    {
+      "id": "17-4",
+      "type": "steps",
+      "title": "전부 정상이라 찍는 기준선과 나무 한 그루",
+      "concepts": [
+        "DummyClassifier",
+        "DecisionTreeClassifier",
+        "fit",
+        "predict",
+        "accuracy_score",
+        "tree_.threshold"
+      ],
+      "situation": "소리 12줄(정상 10, 이상 2)에서 모델을 만들기 전에 '아무것도 안 하는 모델'의 점수를 먼저 봅니다. DummyClassifier 로 기준선을 만들고, 깊이 1 의 DecisionTreeClassifier 로 데이터가 고른 경계 하나를 꺼내 비교합니다. 줄마다 print 로 값과 타입을 확인하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nsound = pd.DataFrame({\n    \"rms\": [0.090, 0.100, 0.110, 0.100, 0.095, 0.105, 0.100, 0.115, 0.090, 0.108, 0.400, 0.350],\n    \"spectral_centroid\": [1500, 1520, 1480, 1510, 1495, 1505, 1500, 1530, 1490, 1515, 2600, 2400],\n    \"zero_crossing_rate\": [0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06, 0.05, 0.05, 0.06, 0.12, 0.10],\n    \"label\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1],\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\nfrom sklearn.dummy import DummyClassifier\nfrom sklearn.metrics import accuracy_score\nfrom sklearn.tree import DecisionTreeClassifier\n",
+      "starter_code": "# 할 일 한 줄 = print 한 번. X 는 sound[[\"rms\"]], y 는 sound[LABEL] 로 둡니다.\n# 1) DummyClassifier(strategy=\"most_frequent\") 를 fit 한 뒤 predict 한 결과의 타입 이름과 shape 출력\n# 2) 그 예측의 합(이상이라고 찍은 개수)을 int 로 출력\n# 3) accuracy_score(정답, 예측) 를 소수 넷째 자리까지 반올림해 출력\n# 4) DecisionTreeClassifier(max_depth=1, random_state=0) 를 fit 하고 tree_.threshold[0] 을 소수 넷째 자리까지 출력\n# 5) 나무의 predict 결과 == 1 (bool 배열)의 타입 이름과 True 개수를 한 줄에 출력\n# 6) 나무의 accuracy_score 를 소수 넷째 자리까지 출력\n",
+      "expected_output": "ndarray (12,)\n0\n0.8333\n0.2325\nndarray 2\n1.0\n",
+      "hints": [
+        "쓸 도구는 DummyClassifier, DecisionTreeClassifier(max_depth=1, random_state=0), .fit(X, y), .predict(X), accuracy_score, .tree_.threshold[0] 입니다.",
+        "fit 은 모델 자신을 돌려주지만 학습 결과는 모델 안에 쌓이므로 반환값을 받지 않아도 됩니다. predict 는 Series 가 아니라 ndarray 를 돌려줍니다. accuracy_score 는 (정답, 예측) 순서입니다. tree_.threshold[0] 은 나무가 고른 첫 경계(스칼라)입니다.",
+        "X = sound[[\"rms\"]] / y = sound[LABEL] / lazy = DummyClassifier(strategy=\"most_frequent\") / lazy.fit(X, y) / lazy_guess = lazy.predict(X) / print(type(lazy_guess).__name__, lazy_guess.shape) / print(int(lazy_guess.sum())) / print(round(accuracy_score(y, lazy_guess), 4)) / one_rule = DecisionTreeClassifier(max_depth=1, random_state=0) / one_rule.fit(X, y) / print(round(float(one_rule.tree_.threshold[0]), 4)) / machine_pick = one_rule.predict(X) == 1 / print(type(machine_pick).__name__, int(machine_pick.sum())) / print(round(accuracy_score(y, one_rule.predict(X)), 4))"
+      ],
+      "solution_code": "X = sound[[\"rms\"]]\ny = sound[LABEL]\n\nlazy = DummyClassifier(strategy=\"most_frequent\")\nlazy.fit(X, y)\nlazy_guess = lazy.predict(X)\nprint(type(lazy_guess).__name__, lazy_guess.shape)\nprint(int(lazy_guess.sum()))\nprint(round(accuracy_score(y, lazy_guess), 4))\n\none_rule = DecisionTreeClassifier(max_depth=1, random_state=0)\none_rule.fit(X, y)\nprint(round(float(one_rule.tree_.threshold[0]), 4))\nmachine_pick = one_rule.predict(X) == 1\nprint(type(machine_pick).__name__, int(machine_pick.sum()))\nprint(round(accuracy_score(y, one_rule.predict(X)), 4))\n",
+      "explanation": "DummyClassifier(...).fit(X, y).predict(X): DataFrame, Series -> ndarray (12,) 전부 0. 이상을 한 줄도 못 잡습니다(예측의 합 0).\naccuracy_score(y, lazy_guess): 스칼라 0.8333. 정상이 10/12 이라 아무것도 안 해도 83.3% 입니다. 점수를 보면 이 기준선부터 묻습니다.\none_rule.tree_.threshold[0]: 스칼라 0.2325. 나무가 정상 rms 최댓값 0.115 와 이상 rms 최솟값 0.35 사이의 한가운데를 경계로 골랐습니다. 사람이 IQR 로 그은 선 대신 데이터가 고른 선입니다.\none_rule.predict(X) == 1: ndarray(bool) 이므로 Series 가 아닙니다. 이상 2줄이 True 이고 정확도는 1.0 입니다.\n정확도 1.0 이 83.3% 보다 높다는 것 자체가 아니라, 83.3% 를 넘었는지를 먼저 봐야 점수의 값어치가 보입니다.",
+      "pitfall": "전부 정상이라고 찍는 모델의 정확도가 83.3% 라서 '정확도 85% 면 괜찮은 모델'이라고 읽으면 틀립니다. 이상을 한 줄도 못 잡아도 이 점수가 나옵니다. 정확도는 많은 쪽(정상)의 성적에 끌려가므로 기준선과 맞대고, 이상을 몇 줄 잡았는지를 같이 봅니다. 또 accuracy_score(예측, 정답) 로 순서를 바꿔도 정확도는 같아서 티가 안 나지만, 뒤에 나오는 정밀도·재현율에서는 자리가 바뀝니다. 늘 (정답, 예측) 순서로 씁니다."
+    },
+    {
+      "id": "17-5",
+      "type": "fix",
+      "title": "train_test_split 반환 순서와 라벨 누수",
+      "concepts": [
+        "train_test_split",
+        "반환 순서",
+        "stratify",
+        "라벨 누수",
+        "predict 에 열 이름 일치"
+      ],
+      "situation": "소리 16줄(정상 12, 이상 4)을 학습용 75%·평가용 25%로 나눠 나무를 학습합니다. 아래 코드는 세 곳이 틀렸는데 앞의 두 곳은 에러 없이 돌아갑니다. (1) 반환값을 받는 이름 순서, (2) 이상이 평가용에 골고루 가게 하는 옵션, (3) 정답 열 label 이 피처 X 에 섞여 있는 것. 고쳐서 평가용이 4줄(그중 이상 1줄)이 되게 하고, 현장 데이터(label 열 없음)로 predict 가 되게 하세요.",
+      "setup_code": "import numpy as np\nimport pandas as pd\n\nsound = pd.DataFrame({\n    \"rms\": [0.090, 0.100, 0.110, 0.100, 0.095, 0.105, 0.100, 0.115, 0.090, 0.108, 0.102, 0.097,\n            0.400, 0.350, 0.380, 0.420],\n    \"spectral_centroid\": [1500, 1520, 1480, 1510, 1495, 1505, 1500, 1530, 1490, 1515, 1508, 1498,\n                          2600, 2400, 2500, 2700],\n    \"zero_crossing_rate\": [0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06, 0.05, 0.05, 0.06, 0.05, 0.06,\n                           0.12, 0.10, 0.11, 0.13],\n    \"label\": [0] * 12 + [1] * 4,\n})\nFEATURES = [\"rms\", \"spectral_centroid\", \"zero_crossing_rate\"]\nLABEL = \"label\"\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.tree import DecisionTreeClassifier\n",
+      "starter_code": "# 틀린 곳을 고치세요. print 줄이 찍는 것: X 의 열 이름, 학습용·평가용 X 의 모양, 평가용의 이상 개수, 학습용의 이상 개수, 현장 3줄 예측 길이\nX = sound[FEATURES + [LABEL]]\ny = sound[LABEL]\n\nX_test, X_train, y_test, y_train = train_test_split(X, y, test_size=0.25, random_state=0)\n\nprint(X.columns.tolist())\nprint(X_train.shape, X_test.shape)\nprint(int(y_test.sum()))\nprint(int(y_train.sum()))\n\nmodel = DecisionTreeClassifier(max_depth=1, random_state=0)\nmodel.fit(X_train, y_train)\nfield = sound[FEATURES].head(3)\nprint(len(model.predict(field)))\n",
+      "expected_output": "['rms', 'spectral_centroid', 'zero_crossing_rate']\n(12, 3) (4, 3)\n1\n3\n3\n",
+      "hints": [
+        "고칠 곳은 X 를 고르는 열 리스트, train_test_split 의 반환값 이름 순서, stratify 옵션입니다.",
+        "train_test_split 은 X_train, X_test, y_train, y_test 순서로 돌려줍니다(X 둘이 먼저, y 둘이 다음). stratify=y 를 주면 이상 4줄이 학습·평가에 비율대로(3 대 1) 나뉩니다. 피처에는 FEATURES 만 넣고 label 은 y 로만 씁니다.",
+        "X = sound[FEATURES] / X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=0, stratify=y) 로 바꾸고 나머지는 그대로 둡니다."
+      ],
+      "solution_code": "X = sound[FEATURES]\ny = sound[LABEL]\n\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.25, random_state=0, stratify=y)\n\nprint(X.columns.tolist())\nprint(X_train.shape, X_test.shape)\nprint(int(y_test.sum()))\nprint(int(y_train.sum()))\n\nmodel = DecisionTreeClassifier(max_depth=1, random_state=0)\nmodel.fit(X_train, y_train)\nfield = sound[FEATURES].head(3)\nprint(len(model.predict(field)))\n",
+      "explanation": "X = sound[FEATURES]: label 이 빠진 DataFrame (16, 3). 정답을 피처에 섞으면 모델이 정답을 베낍니다.\ntrain_test_split(...): X, y 를 넣으면 4개(DataFrame, DataFrame, Series, Series)가 X_train, X_test, y_train, y_test 순서로 나옵니다. starter 는 X_test, X_train 으로 거꾸로 받아 12줄이 아니라 4줄로 학습하고 12줄로 평가합니다. 에러가 안 나서 모릅니다.\nstratify=y: 정상 12·이상 4 비율을 학습·평가에 같게 맞춥니다. 평가용 4줄에 이상이 정확히 1줄, 학습용 12줄에 이상 3줄입니다. 빼면 random_state 에 따라 평가용에 든 이상 수가 random_state 에 따라 달라져 점수가 불안정해집니다.\nmodel.predict(field): 학습한 열(FEATURES)과 같은 이름·순서의 DataFrame 을 줘야 합니다. 현장 데이터에는 label 이 없습니다.",
+      "pitfall": "라벨을 피처에 섞으면 학습 점수가 100% 로 나와 이상이 없어 보입니다. 정직하게 학습한 나무도 이 데이터에선 100% 라서 점수로는 누수를 못 잡습니다. 증상은 label 이 없는 현장 데이터를 predict 에 넣는 순간 ValueError: The feature names should match 로 나옵니다. RUL 처럼 라벨을 만든 재료 열도 같습니다. 반환 순서를 X_test, X_train 으로 거꾸로 받는 실수는 에러 없이 4줄로 학습하게 만듭니다."
+    }
+  ]
+}
