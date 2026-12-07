@@ -88,10 +88,10 @@ scores = ["88", "72", "", "95", "", "43"]
 total = 0
 count = 0
 for s in scores:
-    if s == "":        
+    if s == "":
         continue
-    total = total +  int(s)
-    count = count +  1
+    total = total + int(s)
+    count = count + 1
 
 wrong = total / len(scores)
 right = total / count
@@ -128,18 +128,20 @@ class_1 = ["88", "72", "", "95", "", "43"]
 class_2 = ["100", "90", "85"]
 class_3 = ["", "", ""]
 
+
 # TODO: 여기에 코드를 쓰세요
 def average(scores):
-    total = 0            
+    total = 0
     count = 0
     for s in scores:
         if s == "":
             continue
-        total = total +  int(s)
+        total = total + int(s)
         count = count + 1
-    if count == 0:    
+    if count == 0:
         return 0.0
     return total / count
+
 
 print(f"1반 평균 {average(class_1):.1f}점")
 print(f"2반 평균 {average(class_2):.1f}점")
@@ -182,19 +184,22 @@ signup = [
     "DAEUN@EXAMPLE.COM",
 ]
 
+
 # TODO: 여기에 코드를 쓰세요
 def clean_email(raw):
     return raw.strip().lower()
 
+
 def is_valid(email):
-    if email.count("@") != 1:      # @ 가 딱 하나
+    if email.count("@") != 1:  # @ 가 딱 하나
         return False
     front, back = email.split("@")
-    if front == "":                # @ 앞이 비지 않음
+    if front == "":  # @ 앞이 비지 않음
         return False
-    if "." not in back:            # @ 뒤에 점
+    if "." not in back:  # @ 뒤에 점
         return False
     return True
+
 
 def keep_valid(raw_list):
     result = []
@@ -203,6 +208,7 @@ def keep_valid(raw_list):
         if is_valid(email):
             result.append(email)
     return result
+
 
 valid = keep_valid(signup)
 print(f"통과 {len(valid)}명 / 전체 {len(signup)}명")
@@ -241,16 +247,18 @@ cart = [12000, 8000, 4500]
 
 # TODO: 여기에 코드를 쓰세요
 
+
 def order_total(prices, ship=3000, free_from=30000):
     total = sum(prices)
     if total >= free_from:
-        return total        
+        return total
     return total + ship
+
 
 print(f"기본값 그대로: {order_total(cart)}원")
 print(f"무료 기준 20000: {order_total(cart, free_from=20000)}원")
 print(f"배송비 2500: {order_total(cart, ship=2500)}원")
-print(f"이름 없이 20000: {order_total(cart, 20000)}원")  
+print(f"이름 없이 20000: {order_total(cart, 20000)}원")
 print()
 
 # ---------------------------------------------------------------------
@@ -296,18 +304,19 @@ todo_lines = [
 
 # TODO: 여기에 코드를 쓰세요
 
+
 def progress(lines):
     done = 0
     left = 0
     first = "없음"
     for line in lines:
         line = line.strip()
-        mark = line[:3]                  
+        mark = line[:3]
         if mark == "[x]" or mark == "[X]":
-            done  = done +  1
+            done = done + 1
         elif mark == "[ ]":
-            left = left +  1
-            if first == "없음":            
+            left = left + 1
+            if first == "없음":
                 first = line[3:].strip()
     total = done + left
     if total == 0:
@@ -315,6 +324,7 @@ def progress(lines):
     else:
         rate = done / total * 100
     return done, total, rate, first
+
 
 for lines in [todo_lines, ["## 메모", ""]]:
     done, total, rate, first = progress(lines)
@@ -351,12 +361,14 @@ ledger = [
     ("식비", 4500),
 ]
 
+
 # TODO: 여기에 코드를 쓰세요
 def sum_by_kind(rows):
     sums = {}
     for kind, amount in rows:
         sums[kind] = sums.get(kind, 0) + amount
     return sums
+
 
 by_kind = sum_by_kind(ledger)
 best_kind = ""
@@ -403,6 +415,7 @@ menu = {"아메리카노": 4500, "라떼": 5000, "쿠키": 3200}
 sale = {"라떼": 500, "쿠키": 700}
 order = ["아메리카노", "쿠키", "핫초코", "라떼", "아메리카노"]
 
+
 # TODO: 여기에 코드를 쓰세요
 def receipt(order, menu, sale):
     total = 0
@@ -415,6 +428,7 @@ def receipt(order, menu, sale):
         print(f"{name} {price:,}원 (할인 {off:,}원)")
         total = total + price
     return total
+
 
 total = receipt(order, menu, sale)
 print(f"합계 {total:,}원")
@@ -452,6 +466,7 @@ print()
 #
 sales = {"멸치볶음": 42, "계란말이": 57, "시금치나물": 18, "장조림": 35, "어묵볶음": 49}
 
+
 # TODO: 여기에 코드를 쓰세요
 def top3(sales):
     pairs = []
@@ -459,6 +474,7 @@ def top3(sales):
         pairs.append((count, name))
     pairs = sorted(pairs, reverse=True)
     return pairs[:3]
+
 
 rank = 1
 for count, name in top3(sales):
@@ -497,6 +513,7 @@ print()
 #
 password = "9876"
 
+
 # TODO: 여기에 코드를 쓰세요
 def login(password):
     wrong = 0
@@ -512,6 +529,7 @@ def login(password):
         print(f"틀렸습니다 ({wrong}/3)")
     print("계정 잠금")
     return False
+
 
 print(f"결과: {login(password)}")
 print(f"결과: {login(password)}")
@@ -563,6 +581,7 @@ print()
 #
 menu = {"아메리카노": 4500, "라떼": 5000, "쿠키": 3200}
 
+
 # TODO: 여기에 코드를 쓰세요
 def take_order(menu):
     basket = {}
@@ -575,6 +594,7 @@ def take_order(menu):
         else:
             print(f"{name}: 메뉴에 없음")
     return basket
+
 
 basket = take_order(menu)
 total = 0
@@ -622,6 +642,7 @@ print()
 #
 raw_days = ["14", " 7 ", "열흘", "", "5일"]
 
+
 # TODO: 여기에 코드를 쓰세요
 def split_days(values):
     nums = []
@@ -633,6 +654,7 @@ def split_days(values):
         else:
             bad.append(v)
     return nums, bad
+
 
 nums, bad = split_days(raw_days)
 print(f"숫자로 바꾼 것: {nums} / 합계 {sum(nums)}일")
@@ -683,6 +705,7 @@ def read_visits(path):
             bad.append((no, line))
     return kept, bad
 
+
 kept, bad = read_visits("visits.csv")
 print(f"살린 줄 {len(kept)}개 / 버린 줄 {len(bad)}개")
 for no, line in bad:
@@ -725,10 +748,12 @@ def skip_reason(line):
         return "칸 수"
     return "빈 값"
 
+
 def write_skipped(path, bad):
     with open(path, "w", encoding="utf-8") as f:
         for no, line in bad:
             f.write(f"{no}: {skip_reason(line)}: {line}\n")
+
 
 kept, bad = read_visits("visits.csv")
 write_skipped("visits_skipped.txt", bad)
@@ -793,6 +818,7 @@ def clean_wordbook(src, dst):
             f.write(row + "\n")
     return len(rows), dropped
 
+
 kept, dropped = clean_wordbook("wordbook.csv", "wordbook_clean.csv")
 print(f"남긴 단어 {kept}개 / 버린 줄 {dropped}개")
 with open("wordbook_clean.csv", encoding="utf-8") as f:
@@ -838,6 +864,7 @@ print()
 contact_files = ["contacts_today.csv", "contacts.csv", "contacts_old.csv"]
 word_files = ["words_a.csv", "words_b.csv"]
 
+
 # TODO: 여기에 코드를 쓰세요
 def read_first(paths):
     for path in paths:
@@ -847,6 +874,7 @@ def read_first(paths):
         with open(path, encoding="utf-8-sig") as f:
             return path, len(f.readlines())
     return "", 0
+
 
 name, n = read_first(contact_files)
 print(f"쓴 파일 '{name}' / {n}줄")
@@ -894,6 +922,7 @@ import datetime
 order_date = datetime.date(2026, 11, 26)
 day_names = ["월", "화", "수", "목", "금", "토", "일"]
 
+
 def arrival(order_date, days):
     d = order_date + datetime.timedelta(days=days)
     if d.weekday() == 5:
@@ -901,6 +930,7 @@ def arrival(order_date, days):
     elif d.weekday() == 6:
         d = d + datetime.timedelta(days=1)
     return d
+
 
 print(f"주문일 {order_date} ({day_names[order_date.weekday()]})")
 for days in ship_days:
@@ -939,16 +969,18 @@ print()
 #
 menu_sales = {"아메리카노": 144000, "라떼": 85000, "쿠키": 38400, "케이크": 52000}
 
+
 # TODO: 여기에 코드를 쓰세요
 def print_report(sales):
     total = sum(sales.values())
-    print(f"{'매출':>7}{'비중':>5}  메뉴")
+    print(f" 매출  비중  메뉴")
     print("-" * 28)
     for name, money in sales.items():
         share = money / total * 100
-        print(f"{money:9,}{share:6.1f}%  {name}")
+        print(f"{money}  {share:.1f}%  {name}")
     print("-" * 28)
-    print(f"{total:9,}{100:6.1f}%  합계")
+    print(f"{total}  {100:.1f}%  합계")
+
 
 print_report(menu_sales)
 print()
@@ -988,6 +1020,7 @@ print()
 yesterday = ["김민수", "이서연", "박지훈", "정하늘"]
 today = [" 이서연", "박지훈 ", "최유진", "이서연", "한도윤", "최유진 "]
 
+
 # TODO: 여기에 코드를 쓰세요
 def clean_names(names):
     result = []
@@ -997,12 +1030,14 @@ def clean_names(names):
             result.append(n)
     return result
 
+
 def only_in(a, b):
     result = []
     for n in a:
         if n not in b:
             result.append(n)
     return result
+
 
 y_list = clean_names(yesterday)
 t_list = clean_names(today)
@@ -1062,11 +1097,13 @@ def read_loans(path):
         days[title] = days.get(title, 0) + int(d)
     return counts, days, bad
 
+
 def write_report(path, counts, days):
     with open(path, "w", encoding="utf-8") as f:
         f.write("도서별 대출 횟수와 총 일수\n")
         for title in counts:
             f.write(f"{counts[title]}회 {days[title]:3}일  {title}\n")
+
 
 counts, days, bad = read_loans("loans.csv")
 write_report("loans_report.txt", counts, days)

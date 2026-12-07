@@ -972,20 +972,23 @@ required = ["code", "name", "rate", "start", "end"]
 #
 # TODO: 여기에 코드를 쓰세요
 
+# 예시용 ai 코드임 참고만 할 것
 import csv
+
 
 def read_rows(path, size):
     rows = []
-    with open(path, encoding="utf-8-sig", newline="") as f: 
+    with open(path, encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f)
-        next(reader, None)                
+        next(reader, None)
         for row in reader:
             if len(row) != size:
                 continue
-            row = [c.strip() for c in row] #공백 제거하고
-            row[1] = row[1].lower() #메일 소문자 변환
+            row = [c.strip() for c in row]  # 공백 제거하고
+            row[1] = row[1].lower()  # 메일 소문자 변환
             rows.append(row)
     return rows
+
 
 def member_names(rows):
     names = {}
@@ -994,15 +997,16 @@ def member_names(rows):
             names[mail] = name
     return names
 
+
 def build_report(names, loans, visits):
-    books = dict.fromkeys(names, 0)       # 메일: 대출 권수
-    minutes = dict.fromkeys(names, 0)     # 메일: 머문 분 합계
+    books = dict.fromkeys(names, 0)
+    minutes = dict.fromkeys(names, 0)
 
     seen = set()
     dup = 0
     unknown_loans = []
     for book, mail, *_ in loans:
-        if (mail, book) in seen:          # 메일·도서가 둘 다 같으면 한 번만
+        if (mail, book) in seen:
             dup += 1
             continue
         seen.add((mail, book))
@@ -1013,7 +1017,7 @@ def build_report(names, loans, visits):
 
     unknown_visits = 0
     for _, mail, stay in visits:
-        if not stay.isdigit():            # 빈칸, "사십" 같은 글자
+        if not stay.isdigit():
             continue
         if mail in names:
             minutes[mail] += int(stay)
